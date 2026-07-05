@@ -251,6 +251,10 @@ const Calendar = () => {
         background = 'linear-gradient(135deg, #ec4899 0%, #f43f5e 100%)'; // refresher_1 - rose/pink gradient
       } else if (event.stageType === 'refresher_2') {
         background = 'linear-gradient(135deg, #8b5cf6 0%, #a855f7 100%)'; // refresher_2 - violet/purple gradient
+      } else if (event.stageType === 'refresher_3') {
+        background = 'linear-gradient(135deg, #0d9488 0%, #14b8a6 100%)'; // refresher_3 - teal gradient
+      } else if (event.stageType === 'refresher_4') {
+        background = 'linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%)'; // refresher_4 - amber gradient
       }
     } else {
       const batch = event.resource;

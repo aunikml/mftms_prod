@@ -92,9 +92,12 @@ const DashboardLayout = ({ children }) => {
         icon: isTrainer ? <TrainerIcon /> : <DashboardIcon />, 
         path: '/dashboard', 
         roles: ['all'] 
-      },
-      { text: 'Calendar', icon: <CalendarIcon />, path: '/calendar', roles: ['all'] }
+      }
     ];
+
+    if (!['batch_manager', 'operational_manager'].includes(user?.role)) {
+      items.push({ text: 'Calendar', icon: <CalendarIcon />, path: '/calendar', roles: ['all'] });
+    }
 
     if (['super_admin', 'program_supervisor'].includes(user?.role)) {
       items.push({ 
@@ -116,10 +119,13 @@ const DashboardLayout = ({ children }) => {
       items.push({ text: 'Trainer Management', icon: <TrainerIcon />, path: '/trainers', roles: ['super_admin', 'program_supervisor'] });
     }
 
-    // Batch Manager, Super Admin, Program Supervisor
-    if (['super_admin', 'program_supervisor', 'batch_manager'].includes(user?.role)) {
-      items.push({ text: 'Trainee Management', icon: <TraineeIcon />, path: '/trainees', roles: ['super_admin', 'program_supervisor', 'batch_manager'] });
-      items.push({ text: 'Cohort Management', icon: <CohortIcon />, path: '/cohorts', roles: ['super_admin', 'program_supervisor', 'batch_manager'] });
+    // Batch Manager, Super Admin, Program Supervisor, Operational Manager
+    if (['super_admin', 'program_supervisor', 'batch_manager', 'operational_manager'].includes(user?.role)) {
+      items.push({ text: 'Trainee Management', icon: <TraineeIcon />, path: '/trainees', roles: ['super_admin', 'program_supervisor', 'batch_manager', 'operational_manager'] });
+    }
+
+    if (['super_admin', 'program_supervisor'].includes(user?.role)) {
+      items.push({ text: 'Cohort Management', icon: <CohortIcon />, path: '/cohorts', roles: ['super_admin', 'program_supervisor'] });
     }
 
     // Logistic Manager, Super Admin

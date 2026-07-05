@@ -194,7 +194,7 @@ const AppContent = () => {
         <Route 
           path="/rm-dashboard" 
           element={
-            <ProtectedRoute allowedRoles={['super_admin', 'regional_manager']}>
+            <ProtectedRoute allowedRoles={['super_admin', 'regional_manager', 'program_supervisor']}>
               <DashboardLayout>
                 <RegionalManagerDashboard />
               </DashboardLayout>
@@ -205,7 +205,7 @@ const AppContent = () => {
         <Route 
           path="/trainees" 
           element={
-            <ProtectedRoute allowedRoles={['super_admin', 'batch_manager']}>
+            <ProtectedRoute allowedRoles={['super_admin', 'batch_manager', 'operational_manager']}>
               <DashboardLayout>
                 <TraineeManagement />
               </DashboardLayout>
@@ -216,7 +216,7 @@ const AppContent = () => {
         <Route 
           path="/cohorts" 
           element={
-            <ProtectedRoute allowedRoles={['super_admin', 'batch_manager']}>
+            <ProtectedRoute allowedRoles={['super_admin']}>
               <DashboardLayout>
                 <CohortManagement />
               </DashboardLayout>
@@ -227,7 +227,7 @@ const AppContent = () => {
         <Route 
           path="/batches/:id" 
           element={
-            <ProtectedRoute allowedRoles={['super_admin', 'batch_manager', 'trainer', 'master_trainer']}>
+            <ProtectedRoute allowedRoles={['super_admin', 'batch_manager', 'trainer', 'master_trainer', 'operational_manager']}>
               <DashboardLayout>
                 <BatchDetail />
               </DashboardLayout>
@@ -238,7 +238,7 @@ const AppContent = () => {
         <Route 
           path="/calendar" 
           element={
-            <ProtectedRoute allowedRoles={['super_admin', 'batch_manager', 'trainer', 'master_trainer', 'regional_manager', 'logistic_manager']}>
+            <ProtectedRoute allowedRoles={['super_admin', 'trainer', 'master_trainer', 'regional_manager', 'logistic_manager']}>
               <DashboardLayout>
                 <Calendar />
               </DashboardLayout>

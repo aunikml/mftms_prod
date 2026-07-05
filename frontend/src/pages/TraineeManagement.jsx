@@ -14,6 +14,7 @@ import {
   TableRow,
   Paper,
   IconButton,
+  Chip,
   Dialog,
   DialogTitle,
   DialogContent,
@@ -26,17 +27,30 @@ import {
   Alert,
   CircularProgress,
   Grid,
-  Autocomplete
+  Autocomplete,
+  Tooltip
 } from '@mui/material';
 import { Add, Refresh, Edit, Delete, Visibility } from '@mui/icons-material';
-import { api } from '../context/AuthContext';
+import { useAuth, api } from '../context/AuthContext';
 
 const TraineeManagement = () => {
+  const { user } = useAuth();
+  const canManage = ['super_admin', 'program_supervisor', 'batch_manager'].includes(user?.role);
   const navigate = useNavigate();
   const [cohorts, setCohorts] = useState([]);
   const [batches, setBatches] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  // Filter states
+  const [filterProgram, setFilterProgram] = useState('All');
+  const [filterDivision, setFilterDivision] = useState('All');
+  const [filterCohort, setFilterCohort] = useState('All');
+  const [filterStartDateFrom, setFilterStartDateFrom] = useState('');
+  const [filterStartDateTo, setFilterStartDateTo] = useState('');
+  const [isFocusedFrom, setIsFocusedFrom] = useState(false);
+  const [isFocusedTo, setIsFocusedTo] = useState(false);
+  const [filterStage, setFilterStage] = useState('All');
 
   // Divisions and locations states
   const [divisions, setDivisions] = useState([]);
@@ -53,7 +67,9 @@ const TraineeManagement = () => {
     program: 'dabi',
     cohort: '',
     location: '',
-    start_date: ''
+    start_date: '',
+    end_date: '',
+    status: 'scheduled'
   });
   const [batchSubmitting, setBatchSubmitting] = useState(false);
   const [batchError, setBatchError] = useState('');
@@ -99,12 +115,15 @@ const TraineeManagement = () => {
 
   // --- BATCH HANDLERS ---
   const handleBatchOpen = () => {
+    const todayStr = new Date().toISOString().split('T')[0];
     setBatchForm({
       division: divisions.length > 0 ? divisions[0].id : '',
       program: 'dabi',
       cohort: cohorts.length > 0 ? cohorts[0].id : '',
       location: '',
-      start_date: new Date().toISOString().split('T')[0]
+      start_date: todayStr,
+      end_date: todayStr,
+      status: 'inactive'
     });
     setBatchError('');
     setBatchOpen(true);
@@ -112,7 +131,7 @@ const TraineeManagement = () => {
 
   const handleBatchSubmit = async (e) => {
     e.preventDefault();
-    if (!batchForm.division || !batchForm.program || !batchForm.cohort || !batchForm.location || !batchForm.start_date) {
+    if (!batchForm.division || !batchForm.program || !batchForm.cohort || !batchForm.location || !batchForm.start_date || !batchForm.end_date) {
       setBatchError('Please fill in all required fields.');
       return;
     }
@@ -143,7 +162,9 @@ const TraineeManagement = () => {
       program: batch.program || 'dabi',
       cohort: batch.cohort,
       location: batch.location,
-      start_date: batch.start_date
+      start_date: batch.start_date,
+      end_date: batch.end_date || batch.start_date,
+      status: batch.status || 'inactive'
     });
     setBatchError('');
     setBatchEditOpen(true);
@@ -151,7 +172,7 @@ const TraineeManagement = () => {
 
   const handleBatchEditSubmit = async (e) => {
     e.preventDefault();
-    if (!batchForm.division || !batchForm.program || !batchForm.cohort || !batchForm.location || !batchForm.start_date) {
+    if (!batchForm.division || !batchForm.program || !batchForm.cohort || !batchForm.location || !batchForm.start_date || !batchForm.end_date) {
       setBatchError('Please fill in all fields.');
       return;
     }
@@ -196,6 +217,140 @@ const TraineeManagement = () => {
     }
   };
 
+  const getBatchActiveStage = (batch) => {
+    const stageOrder = { basic: 1, refresher_1: 2, refresher_2: 3, refresher_3: 4, refresher_4: 5 };
+    const stages = (batch.stages || []).filter(s => ['scheduled', 'completed'].includes(s.status));
+    if (stages.length === 0) {
+      return 'basic';
+    }
+    const latest = stages.reduce((max, s) => {
+      const currentVal = stageOrder[s.stage_type] || 0;
+      const maxVal = stageOrder[max.stage_type] || 0;
+      return currentVal > maxVal ? s : max;
+    }, stages[0]);
+    return latest.stage_type;
+  };
+
+  const renderMiniStepper = (batch) => {
+    const stagesList = ['basic', 'refresher_1', 'refresher_2', 'refresher_3', 'refresher_4'];
+    const stageNames = {
+      basic: 'Basic Training',
+      refresher_1: 'Refresher 1',
+      refresher_2: 'Refresher 2',
+      refresher_3: 'Refresher 3',
+      refresher_4: 'Refresher 4'
+    };
+    
+    const stageLabels = {
+      basic: 'B',
+      refresher_1: 'R1',
+      refresher_2: 'R2',
+      refresher_3: 'R3',
+      refresher_4: 'R4'
+    };
+    
+    const stageColors = {
+      basic: '#4f46e5',      // indigo
+      refresher_1: '#ec4899', // pink
+      refresher_2: '#8b5cf6', // violet
+      refresher_3: '#0d9488', // teal
+      refresher_4: '#d97706'  // amber
+    };
+
+    return (
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0, py: 0.5 }}>
+        {stagesList.map((stageKey, idx) => {
+          const stage = (batch.stages || []).find(s => s.stage_type === stageKey);
+          const status = stage?.status || 'inactive';
+          const isCompleted = status === 'completed';
+          const isActive = status === 'active';
+          const isScheduled = status === 'scheduled';
+          
+          let tooltipTitle = `${stageNames[stageKey]}: Pending`;
+          if (isCompleted) {
+            tooltipTitle = `${stageNames[stageKey]}: Completed`;
+          } else if (isActive) {
+            tooltipTitle = `${stageNames[stageKey]}: Active`;
+          } else if (isScheduled) {
+            tooltipTitle = `${stageNames[stageKey]}: Scheduled (${stage.start_date || 'No Date'})`;
+          }
+
+          // Decide styling based on status
+          let bg = 'action.disabledBackground';
+          let border = '1px solid';
+          let borderColor = 'divider';
+          let textColor = 'text.disabled';
+
+          if (isCompleted) {
+            bg = 'success.main';
+            borderColor = 'success.main';
+            textColor = '#fff';
+          } else if (isActive) {
+            bg = stageColors[stageKey];
+            borderColor = stageColors[stageKey];
+            textColor = '#fff';
+          } else if (isScheduled) {
+            bg = `${stageColors[stageKey]}10`; // very light background
+            borderColor = stageColors[stageKey];
+            textColor = stageColors[stageKey];
+          }
+
+          // Decide connecting line color
+          const nextStageKey = stagesList[idx];
+          const nextStage = (batch.stages || []).find(s => s.stage_type === nextStageKey);
+          const nextStatus = nextStage?.status || 'inactive';
+          let lineColor = 'divider';
+          if (nextStatus === 'completed') {
+            lineColor = 'success.main';
+          } else if (nextStatus === 'active' || nextStatus === 'scheduled') {
+            lineColor = stageColors[nextStageKey];
+          }
+
+          return (
+            <React.Fragment key={stageKey}>
+              {idx > 0 && (
+                <Box 
+                  sx={{ 
+                    width: 12, 
+                    height: 2, 
+                    bgcolor: lineColor,
+                    opacity: 0.7
+                  }} 
+                />
+              )}
+              <Tooltip title={tooltipTitle} arrow>
+                <Box 
+                  sx={{ 
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    width: 22, 
+                    height: 22, 
+                    borderRadius: '6px',
+                    bgcolor: bg,
+                    border: border,
+                    borderColor: borderColor,
+                    cursor: 'pointer',
+                    transition: 'all 0.2s ease',
+                    boxShadow: isActive ? `0 0 8px ${stageColors[stageKey]}60` : 'none',
+                    '&:hover': {
+                      transform: 'translateY(-1px)',
+                      boxShadow: 2
+                    }
+                  }} 
+                >
+                  <Typography sx={{ fontSize: '0.65rem', fontWeight: 800, color: textColor, lineHeight: 1 }}>
+                    {stageLabels[stageKey]}
+                  </Typography>
+                </Box>
+              </Tooltip>
+            </React.Fragment>
+          );
+        })}
+      </Box>
+    );
+  };
+
   return (
     <Box>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
@@ -222,22 +377,155 @@ const TraineeManagement = () => {
         </Box>
       ) : (
         <>
-          <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 3 }}>
-            <Button
-              variant="contained"
-              startIcon={<Add />}
-              onClick={handleBatchOpen}
-              disabled={cohorts.length === 0}
-              sx={{
-                background: 'linear-gradient(135deg, #4f46e5 0%, #6366f1 100%)',
-                color: '#fff',
-                fontWeight: 700,
-                borderRadius: 2
-              }}
-            >
-              Create Batch
-            </Button>
-          </Box>
+          {canManage && (
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 3 }}>
+              <Button
+                variant="contained"
+                startIcon={<Add />}
+                onClick={handleBatchOpen}
+                disabled={cohorts.length === 0}
+                sx={{
+                  background: 'linear-gradient(135deg, #4f46e5 0%, #6366f1 100%)',
+                  color: '#fff',
+                  fontWeight: 700,
+                  borderRadius: 2
+                }}
+              >
+                Create Batch
+              </Button>
+            </Box>
+          )}
+
+          {/* Filters Panel */}
+          <Card sx={{ mb: 3, borderRadius: 2, border: '1px solid', borderColor: 'divider', boxShadow: 'none' }}>
+            <CardContent sx={{ p: 2.5 }}>
+              <Grid container spacing={2} alignItems="center">
+                <Grid item xs={12} sm={6} md={2}>
+                  <FormControl fullWidth size="small">
+                    <InputLabel id="filter-program-label">Program</InputLabel>
+                    <Select
+                      labelId="filter-program-label"
+                      value={filterProgram}
+                      label="Program"
+                      onChange={(e) => setFilterProgram(e.target.value)}
+                    >
+                      <MenuItem value="All">All Programs</MenuItem>
+                      <MenuItem value="dabi">Dabi</MenuItem>
+                      <MenuItem value="progoti">Progoti</MenuItem>
+                    </Select>
+                  </FormControl>
+                </Grid>
+                <Grid item xs={12} sm={6} md={2}>
+                  <FormControl fullWidth size="small">
+                    <InputLabel id="filter-division-label">Division</InputLabel>
+                    <Select
+                      labelId="filter-division-label"
+                      value={filterDivision}
+                      label="Division"
+                      onChange={(e) => setFilterDivision(e.target.value)}
+                    >
+                      <MenuItem value="All">All Divisions</MenuItem>
+                      {divisions.map((d) => (
+                        <MenuItem key={d.id} value={d.id}>{d.name}</MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                </Grid>
+                <Grid item xs={12} sm={6} md={2}>
+                  <FormControl fullWidth size="small">
+                    <InputLabel id="filter-cohort-label">Cohort Category</InputLabel>
+                    <Select
+                      labelId="filter-cohort-label"
+                      value={filterCohort}
+                      label="Cohort Category"
+                      onChange={(e) => setFilterCohort(e.target.value)}
+                    >
+                      <MenuItem value="All">All Cohorts</MenuItem>
+                      {cohorts.map((c) => (
+                        <MenuItem key={c.id} value={c.id}>{c.name} ({c.cohort_code})</MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                </Grid>
+                <Grid item xs={12} sm={6} md={2}>
+                  <FormControl fullWidth size="small">
+                    <InputLabel id="filter-stage-label">Active Stage</InputLabel>
+                    <Select
+                      labelId="filter-stage-label"
+                      value={filterStage}
+                      label="Active Stage"
+                      onChange={(e) => setFilterStage(e.target.value)}
+                    >
+                      <MenuItem value="All">All Stages</MenuItem>
+                      <MenuItem value="basic">Basic Training</MenuItem>
+                      <MenuItem value="refresher_1">Refresher 1</MenuItem>
+                      <MenuItem value="refresher_2">Refresher 2</MenuItem>
+                      <MenuItem value="refresher_3">Refresher 3</MenuItem>
+                      <MenuItem value="refresher_4">Refresher 4</MenuItem>
+                    </Select>
+                  </FormControl>
+                </Grid>
+                <Grid item xs={12} sm={6} md={2}>
+                  <TextField
+                    fullWidth
+                    size="small"
+                    type={isFocusedFrom || filterStartDateFrom ? "date" : "text"}
+                    label="Start Date From"
+                    onFocus={() => setIsFocusedFrom(true)}
+                    onBlur={() => setIsFocusedFrom(false)}
+                    value={filterStartDateFrom}
+                    onChange={(e) => setFilterStartDateFrom(e.target.value)}
+                  />
+                </Grid>
+                <Grid item xs={12} sm={6} md={2}>
+                  <TextField
+                    fullWidth
+                    size="small"
+                    type={isFocusedTo || filterStartDateTo ? "date" : "text"}
+                    label="Start Date To"
+                    onFocus={() => setIsFocusedTo(true)}
+                    onBlur={() => setIsFocusedTo(false)}
+                    value={filterStartDateTo}
+                    onChange={(e) => setFilterStartDateTo(e.target.value)}
+                  />
+                </Grid>
+                
+                {/* Clear Filters Button & Info */}
+                <Grid item xs={12} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: -1 }}>
+                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
+                    Showing {(() => {
+                      const filteredCount = batches.filter((b) => {
+                        if (filterProgram !== 'All' && b.program !== filterProgram) return false;
+                        if (filterDivision !== 'All' && b.division != filterDivision) return false;
+                        if (filterCohort !== 'All' && b.cohort != filterCohort) return false;
+                        if (filterStage !== 'All' && getBatchActiveStage(b) !== filterStage) return false;
+                        if (filterStartDateFrom && b.start_date < filterStartDateFrom) return false;
+                        if (filterStartDateTo && b.start_date > filterStartDateTo) return false;
+                        return true;
+                      }).length;
+                      return `${filteredCount} of ${batches.length}`;
+                    })()} batches
+                  </Typography>
+                  {(filterProgram !== 'All' || filterDivision !== 'All' || filterCohort !== 'All' || filterStage !== 'All' || filterStartDateFrom || filterStartDateTo) && (
+                    <Button 
+                      size="small" 
+                      onClick={() => {
+                        setFilterProgram('All');
+                        setFilterDivision('All');
+                        setFilterCohort('All');
+                        setFilterStage('All');
+                        setFilterStartDateFrom('');
+                        setFilterStartDateTo('');
+                      }}
+                      sx={{ fontWeight: 700, color: 'primary.main', textTransform: 'none' }}
+                    >
+                      Clear Filters
+                    </Button>
+                  )}
+                </Grid>
+              </Grid>
+            </CardContent>
+          </Card>
 
           <Card>
             <CardContent sx={{ p: 0 }}>
@@ -250,40 +538,64 @@ const TraineeManagement = () => {
                       <TableCell sx={{ fontWeight: 700 }}>Training Location</TableCell>
                       <TableCell sx={{ fontWeight: 700 }}>Start Date</TableCell>
                       <TableCell sx={{ fontWeight: 700 }}>Cohort</TableCell>
+                      <TableCell sx={{ fontWeight: 700 }}>Stage Progression</TableCell>
                       <TableCell sx={{ fontWeight: 700 }}>Participants</TableCell>
                       <TableCell sx={{ fontWeight: 700 }} align="right">Actions</TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {batches.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={7} align="center" sx={{ py: 6 }}>
-                          {cohorts.length === 0 ? "Create a Cohort first to start creating Batches." : "No batches registered in the system."}
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      batches.map((b) => (
+                    {(() => {
+                      const filtered = batches.filter((b) => {
+                        if (filterProgram !== 'All' && b.program !== filterProgram) return false;
+                        if (filterDivision !== 'All' && b.division != filterDivision) return false;
+                        if (filterCohort !== 'All' && b.cohort != filterCohort) return false;
+                        if (filterStage !== 'All' && getBatchActiveStage(b) !== filterStage) return false;
+                        if (filterStartDateFrom && b.start_date < filterStartDateFrom) return false;
+                        if (filterStartDateTo && b.start_date > filterStartDateTo) return false;
+                        return true;
+                      });
+
+                      if (filtered.length === 0) {
+                        return (
+                          <TableRow>
+                            <TableCell colSpan={8} align="center" sx={{ py: 6 }}>
+                              {batches.length === 0 ? (
+                                cohorts.length === 0 ? "Create a Cohort first to start creating Batches." : "No batches registered in the system."
+                              ) : (
+                                "No batches match the selected filters."
+                              )}
+                            </TableCell>
+                          </TableRow>
+                        );
+                      }
+
+                      return filtered.map((b) => (
                         <TableRow key={b.id} hover>
                           <TableCell sx={{ fontWeight: 600 }}>{b.batch_name}</TableCell>
                           <TableCell>{b.division_details?.name || 'No Division'}</TableCell>
                           <TableCell>{b.location}</TableCell>
                           <TableCell>{b.start_date}</TableCell>
                           <TableCell>{b.cohort_details?.name || b.cohort}</TableCell>
+                          <TableCell>{renderMiniStepper(b)}</TableCell>
                           <TableCell>{b.participant_count}</TableCell>
                           <TableCell align="right">
                             <IconButton size="small" onClick={() => navigate(`/batches/${b.id}`)} color="success" sx={{ mr: 1 }}>
                               <Visibility fontSize="small" />
                             </IconButton>
-                            <IconButton size="small" onClick={() => handleBatchEditOpen(b)} color="primary" sx={{ mr: 1 }}>
-                              <Edit fontSize="small" />
-                            </IconButton>
-                            <IconButton size="small" onClick={() => handleBatchDeleteOpen(b)} color="error">
-                              <Delete fontSize="small" />
-                            </IconButton>
+                            {canManage && (
+                              <>
+                                <IconButton size="small" onClick={() => handleBatchEditOpen(b)} color="primary" sx={{ mr: 1 }}>
+                                  <Edit fontSize="small" />
+                                </IconButton>
+                                <IconButton size="small" onClick={() => handleBatchDeleteOpen(b)} color="error">
+                                  <Delete fontSize="small" />
+                                </IconButton>
+                              </>
+                            )}
                           </TableCell>
                         </TableRow>
-                      ))
-                    )}
+                      ));
+                    })()}
                   </TableBody>
                 </Table>
               </TableContainer>
@@ -367,16 +679,37 @@ const TraineeManagement = () => {
               )}
             />
 
-            <TextField
-              name="start_date"
-              required
-              fullWidth
-              type="date"
-              label="Start Date"
-              InputLabelProps={{ shrink: true }}
-              value={batchForm.start_date}
-              onChange={(e) => setBatchForm({ ...batchForm, start_date: e.target.value })}
-            />
+            <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, p: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'text.secondary' }}>
+                Schedule basic training
+              </Typography>
+              <Grid container spacing={2}>
+                <Grid item xs={12} sm={6}>
+                  <TextField
+                    name="start_date"
+                    required
+                    fullWidth
+                    type="date"
+                    label="Start Date"
+                    InputLabelProps={{ shrink: true }}
+                    value={batchForm.start_date}
+                    onChange={(e) => setBatchForm({ ...batchForm, start_date: e.target.value })}
+                  />
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <TextField
+                    name="end_date"
+                    required
+                    fullWidth
+                    type="date"
+                    label="End Date"
+                    InputLabelProps={{ shrink: true }}
+                    value={batchForm.end_date}
+                    onChange={(e) => setBatchForm({ ...batchForm, end_date: e.target.value })}
+                  />
+                </Grid>
+              </Grid>
+            </Box>
           </Box>
         </DialogContent>
         <DialogActions sx={{ p: 3, pt: 0 }}>
@@ -475,16 +808,51 @@ const TraineeManagement = () => {
               )}
             />
 
-            <TextField
-              name="start_date"
-              required
-              fullWidth
-              type="date"
-              label="Start Date"
-              InputLabelProps={{ shrink: true }}
-              value={batchForm.start_date}
-              onChange={(e) => setBatchForm({ ...batchForm, start_date: e.target.value })}
-            />
+            <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, p: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'text.secondary' }}>
+                Schedule basic training
+              </Typography>
+              <Grid container spacing={2}>
+                <Grid item xs={12} sm={6}>
+                  <TextField
+                    name="start_date"
+                    required
+                    fullWidth
+                    type="date"
+                    label="Start Date"
+                    InputLabelProps={{ shrink: true }}
+                    value={batchForm.start_date}
+                    onChange={(e) => setBatchForm({ ...batchForm, start_date: e.target.value })}
+                  />
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <TextField
+                    name="end_date"
+                    required
+                    fullWidth
+                    type="date"
+                    label="End Date"
+                    InputLabelProps={{ shrink: true }}
+                    value={batchForm.end_date}
+                    onChange={(e) => setBatchForm({ ...batchForm, end_date: e.target.value })}
+                  />
+                </Grid>
+              </Grid>
+            </Box>
+
+            <FormControl fullWidth>
+              <InputLabel id="edit-batch-status-label">Status</InputLabel>
+              <Select
+                labelId="edit-batch-status-label"
+                value={batchForm.status || 'inactive'}
+                label="Status"
+                onChange={(e) => setBatchForm({ ...batchForm, status: e.target.value })}
+              >
+                <MenuItem value="inactive">Inactive</MenuItem>
+                <MenuItem value="active">Active</MenuItem>
+                <MenuItem value="completed">Completed</MenuItem>
+              </Select>
+            </FormControl>
           </Box>
         </DialogContent>
         <DialogActions sx={{ p: 3, pt: 0 }}>

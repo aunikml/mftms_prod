@@ -259,6 +259,26 @@ html, body, #root {
   line-height: 1;
 }
 
+.office-marker-label {
+  position: absolute;
+  top: 38px;
+  left: 50%;
+  transform: translateX(-50%);
+  background-color: rgba(22, 28, 36, 0.85);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0px 2px 4px rgba(0,0,0,0.3);
+  pointer-events: none;
+  font-family: 'Outfit', sans-serif;
+  z-index: 1000;
+}
+
+
 /* Active Office Count Marker (Primary Blue/Teal pulse) */
 .office-marker-container.marker-active {
   color: #0288d1 !important;

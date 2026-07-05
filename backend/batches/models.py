@@ -34,6 +34,7 @@ class Batch(models.Model):
     )
     location = models.CharField(max_length=100)
     start_date = models.DateField()
+    end_date = models.DateField(null=True, blank=True)
     cohort = models.ForeignKey(Cohort, on_delete=models.CASCADE, related_name='batches')
     trainers = models.ManyToManyField('users.User', related_name='batches', blank=True)
     latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
@@ -41,8 +42,9 @@ class Batch(models.Model):
     status = models.CharField(
         max_length=15,
         choices=StatusChoices.choices,
-        default=StatusChoices.ACTIVE
+        default=StatusChoices.INACTIVE
     )
+    is_status_overridden = models.BooleanField(default=False)
 
     def __str__(self):
         return f"{self.batch_name} - {self.location}"
@@ -64,6 +66,7 @@ class Batch(models.Model):
                 'barishal': (22.7010, 90.3535),
                 'rangpur': (25.7439, 89.2753),
                 'mymensingh': (24.7471, 90.4203),
+                'rangamati': (22.6574, 92.1758),
             }
             div_name = ''
             if self.division:
@@ -79,6 +82,7 @@ class Batch(models.Model):
                 import random
                 self.latitude = lat + random.uniform(-0.015, 0.015)
                 self.longitude = lng + random.uniform(-0.015, 0.015)
+
         super().save(*args, **kwargs)
         if is_new:
             BatchStage.objects.create(
@@ -86,7 +90,16 @@ class Batch(models.Model):
                 stage_type=BatchStage.StageType.BASIC,
                 status=BatchStage.StatusChoices.SCHEDULED,
                 start_date=self.start_date,
-                end_date=self.start_date
+                end_date=self.end_date or self.start_date
+            )
+        else:
+            # Sync basic stage dates with batch dates on update
+            BatchStage.objects.filter(
+                batch=self, 
+                stage_type=BatchStage.StageType.BASIC
+            ).update(
+                start_date=self.start_date,
+                end_date=self.end_date or self.start_date
             )
 
 
@@ -132,9 +145,9 @@ class Attendance(models.Model):
         LATE = 'late', 'Late'
 
     batch = models.ForeignKey(Batch, on_delete=models.CASCADE, related_name='attendance_records')
-    stage = models.ForeignKey('BatchStage', on_delete=models.SET_NULL, null=True, blank=True, related_name='attendance_records')
     participant = models.ForeignKey(Participant, on_delete=models.CASCADE, related_name='attendance_records')
-    date = models.DateField(db_index=True)
+    stage = models.ForeignKey('BatchStage', on_delete=models.CASCADE, related_name='attendance_records', null=True, blank=True)
+    date = models.DateField()
     status = models.CharField(max_length=10, choices=StatusChoices.choices, default=StatusChoices.PRESENT)
     marked_by = models.ForeignKey('users.User', on_delete=models.SET_NULL, null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -153,6 +166,8 @@ class BatchStage(models.Model):
         BASIC = 'basic', 'Basic'
         REFRESHER_1 = 'refresher_1', 'Refresher 1'
         REFRESHER_2 = 'refresher_2', 'Refresher 2'
+        REFRESHER_3 = 'refresher_3', 'Refresher 3'
+        REFRESHER_4 = 'refresher_4', 'Refresher 4'
 
     class FormatChoices(models.TextChoices):
         FACE_TO_FACE = 'face_to_face', 'Face-to-Face'
@@ -161,6 +176,7 @@ class BatchStage(models.Model):
     class StatusChoices(models.TextChoices):
         PENDING = 'pending', 'Pending'
         SCHEDULED = 'scheduled', 'Scheduled'
+        ACTIVE = 'active', 'Active'
         COMPLETED = 'completed', 'Completed'
 
     batch = models.ForeignKey(Batch, on_delete=models.CASCADE, related_name='stages')
@@ -169,6 +185,7 @@ class BatchStage(models.Model):
     start_date = models.DateField(null=True, blank=True)
     end_date = models.DateField(null=True, blank=True)
     status = models.CharField(max_length=20, choices=StatusChoices.choices, default=StatusChoices.PENDING)
+    is_status_overridden = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -179,3 +196,32 @@ class BatchStage(models.Model):
     def __str__(self):
         return f"{self.batch.batch_name} - {self.get_stage_type_display()} ({self.get_status_display()})"
 
+    @property
+    def calculated_status(self):
+        if self.is_status_overridden:
+            return self.status
+        if not self.start_date:
+            return self.StatusChoices.PENDING
+            
+        from datetime import date, datetime
+        today = date.today()
+        
+        start_date_obj = self.start_date
+        if isinstance(start_date_obj, str):
+            start_date_obj = datetime.strptime(start_date_obj, '%Y-%m-%d').date()
+            
+        end_date_obj = self.end_date
+        if isinstance(end_date_obj, str):
+            end_date_obj = datetime.strptime(end_date_obj, '%Y-%m-%d').date()
+
+        if end_date_obj and today >= end_date_obj:
+            return self.StatusChoices.COMPLETED
+        elif today >= start_date_obj:
+            return self.StatusChoices.ACTIVE
+        else:
+            return self.StatusChoices.SCHEDULED
+
+    def save(self, *args, **kwargs):
+        if not self.is_status_overridden:
+            self.status = self.calculated_status
+        super().save(*args, **kwargs)

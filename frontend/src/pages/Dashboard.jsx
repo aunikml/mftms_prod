@@ -71,7 +71,7 @@ L.Marker.prototype.options.icon = DefaultIcon;
 const createCustomIcon = (status) => {
   let statusClass = 'marker-active';
   if (status === 'completed') statusClass = 'marker-completed';
-  if (status === 'inactive') statusClass = 'marker-inactive';
+  if (status === 'inactive' || status === 'scheduled' || status === 'pending') statusClass = 'marker-inactive';
   
   return L.divIcon({
     className: 'custom-marker',
@@ -87,7 +87,7 @@ const createCustomIcon = (status) => {
 };
 
 // Custom icon helper for showing office trainee counts
-const createOfficeCountIcon = (count) => {
+const createOfficeCountIcon = (count, name = '') => {
   const isZero = count === 0;
   const statusClass = isZero ? 'marker-inactive' : 'marker-active';
   
@@ -97,6 +97,7 @@ const createOfficeCountIcon = (count) => {
              <div class="office-marker-badge">
                <span class="office-marker-text">${count}</span>
              </div>
+             ${name ? `<div class="office-marker-label">${name}</div>` : ''}
            </div>`,
     iconSize: [36, 36],
     iconAnchor: [18, 18],
@@ -240,6 +241,11 @@ const Dashboard = () => {
     } finally {
       setDivisionalLoading(false);
     }
+  };
+
+  const getBatchBasicStageStatus = (batch) => {
+    const basicStage = (batch.stages || []).find(s => s.stage_type === 'basic');
+    return basicStage ? basicStage.status : 'scheduled';
   };
 
   const getBatchActiveStage = (batch) => {
@@ -418,12 +424,30 @@ const Dashboard = () => {
           name: div,
           officeCount: 0,
           traineeCount: 0,
-          offices: []
+          offices: [],
+          stages: {
+            basic: 0,
+            refresher_1: 0,
+            refresher_2: 0,
+            refresher_3: 0,
+            refresher_4: 0
+          }
         };
       }
       stats[div].officeCount += 1;
       const trainees = office.cohorts.reduce((sum, coh) => sum + coh.total_trainees, 0);
       stats[div].traineeCount += trainees;
+      
+      office.cohorts.forEach(coh => {
+        if (coh.stages) {
+          stats[div].stages.basic += (coh.stages.basic || 0);
+          stats[div].stages.refresher_1 += (coh.stages.refresher_1 || 0);
+          stats[div].stages.refresher_2 += (coh.stages.refresher_2 || 0);
+          stats[div].stages.refresher_3 += (coh.stages.refresher_3 || 0);
+          stats[div].stages.refresher_4 += (coh.stages.refresher_4 || 0);
+        }
+      });
+      
       stats[div].offices.push(office);
     });
     return Object.values(stats).sort((a, b) => a.name.localeCompare(b.name));
@@ -726,6 +750,56 @@ const Dashboard = () => {
                 </Paper>
               </Box>
 
+              {/* Stage Progression Progress Bar */}
+              {(() => {
+                const completedStagesCount = ['basic', 'refresher_1', 'refresher_2', 'refresher_3', 'refresher_4'].filter(
+                  stageKey => selectedTrainee.attendance_by_stage?.[stageKey]?.status?.toLowerCase() === 'completed'
+                ).length;
+                return (
+                  <Box sx={{ mb: 4 }}>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+                      <Typography variant="subtitle2" color="primary" sx={{ fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.8px', fontSize: '0.75rem' }}>
+                        Stage Progression ({completedStagesCount}/5 Completed)
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 800, color: 'primary.main' }}>
+                        {Math.round((completedStagesCount / 5) * 100)}%
+                      </Typography>
+                    </Box>
+                    <Box sx={{ width: '100%', height: 10, bgcolor: 'action.hover', borderRadius: 5, overflow: 'hidden', border: '1px solid', borderColor: 'divider' }}>
+                      <Box 
+                        sx={{ 
+                          width: `${(completedStagesCount / 5) * 100}%`, 
+                          height: '100%', 
+                          background: 'linear-gradient(90deg, #4f46e5 0%, #0d9488 100%)', 
+                          borderRadius: 5,
+                          transition: 'width 0.5s ease-out'
+                        }} 
+                      />
+                    </Box>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}>
+                      {['Basic', 'Ref 1', 'Ref 2', 'Ref 3', 'Ref 4'].map((lbl, idx) => {
+                        const stageKeys = ['basic', 'refresher_1', 'refresher_2', 'refresher_3', 'refresher_4'];
+                        const stageStatus = selectedTrainee.attendance_by_stage?.[stageKeys[idx]]?.status?.toLowerCase() || 'pending';
+                        const isCompleted = stageStatus === 'completed';
+                        const isActive = stageStatus === 'active';
+                        return (
+                          <Typography 
+                            key={lbl} 
+                            variant="caption" 
+                            sx={{ 
+                              fontWeight: isCompleted || isActive ? 800 : 500, 
+                              color: isCompleted ? 'success.main' : isActive ? 'primary.main' : 'text.disabled' 
+                            }}
+                          >
+                            {lbl}
+                          </Typography>
+                        );
+                      })}
+                    </Box>
+                  </Box>
+                );
+              })()}
+
               {/* Attendance Breakdown */}
               <Box>
                 <Typography variant="subtitle2" color="primary" sx={{ fontWeight: 800, mb: 1.5, textTransform: 'uppercase', letterSpacing: '0.8px', fontSize: '0.75rem' }}>
@@ -733,7 +807,7 @@ const Dashboard = () => {
                 </Typography>
                 
                 <Grid container spacing={2}>
-                  {['basic', 'refresher_1', 'refresher_2'].map((stageKey) => {
+                  {['basic', 'refresher_1', 'refresher_2', 'refresher_3', 'refresher_4'].map((stageKey) => {
                     const stageData = selectedTrainee.attendance_by_stage?.[stageKey] || {
                       status: 'Pending',
                       present: 0,
@@ -745,6 +819,8 @@ const Dashboard = () => {
                     let label = 'Basic';
                     if (stageKey === 'refresher_1') label = 'Refresher 1';
                     if (stageKey === 'refresher_2') label = 'Refresher 2';
+                    if (stageKey === 'refresher_3') label = 'Refresher 3';
+                    if (stageKey === 'refresher_4') label = 'Refresher 4';
 
                     let statusColor = 'default';
                     if (stageData.status.toLowerCase() === 'completed') statusColor = 'success';
@@ -1048,7 +1124,7 @@ const Dashboard = () => {
                           <Marker 
                             key={batch.id} 
                             position={[lat, lng]}
-                            icon={createCustomIcon(batch.status)}
+                            icon={createCustomIcon(getBatchBasicStageStatus(batch))}
                             ref={(ref) => {
                               if (ref) markerRefs.current[batch.id] = ref;
                             }}
@@ -1086,20 +1162,25 @@ const Dashboard = () => {
                                   >
                                     {batch.batch_name}
                                   </Typography>
-                                  <Chip 
-                                    label={batch.status} 
-                                    size="small" 
-                                    color={
-                                      batch.status === 'active' ? 'success' : 
-                                      batch.status === 'completed' ? 'info' : 'default'
-                                    }
-                                    sx={{ 
-                                      fontSize: '0.65rem', 
-                                      height: 18, 
-                                      textTransform: 'capitalize',
-                                      fontWeight: 700
-                                    }} 
-                                  />
+                                  {(() => {
+                                    const basicStatus = getBatchBasicStageStatus(batch);
+                                    return (
+                                      <Chip 
+                                        label={`Basic: ${basicStatus}`} 
+                                        size="small" 
+                                        color={
+                                          basicStatus === 'completed' ? 'success' : 
+                                          basicStatus === 'active' ? 'primary' : 'default'
+                                        }
+                                        sx={{ 
+                                          fontSize: '0.65rem', 
+                                          height: 18, 
+                                          textTransform: 'capitalize',
+                                          fontWeight: 700
+                                        }} 
+                                      />
+                                    );
+                                  })()}
                                 </Box>
                                 <Typography variant="caption" display="block" color="text.secondary" sx={{ mb: 1 }}>
                                   {batch.location.replace(/ > /g, ' • ')}
@@ -1112,6 +1193,28 @@ const Dashboard = () => {
                                   <Typography variant="body2" sx={{ fontSize: '0.8rem' }}>
                                     <strong>Total Trainees:</strong> {batch.participant_count}
                                   </Typography>
+                                  <Box sx={{ display: 'flex', gap: 1, my: 1.5, justifyContent: 'center', alignItems: 'center' }}>
+                                    {(batch.stages || []).map((stage, idx) => {
+                                      const colors = {
+                                        completed: '#22c55e', // Green
+                                        active: '#3b82f6',    // Blue
+                                        scheduled: '#6366f1',   // Indigo
+                                        pending: '#cbd5e1'    // Grey
+                                      };
+                                      return (
+                                        <MuiTooltip key={idx} title={`${stage.stage_type_display}: ${stage.status_display}`}>
+                                          <Box sx={{ 
+                                            width: 10, 
+                                            height: 10, 
+                                            borderRadius: '50%', 
+                                            bgcolor: colors[stage.status] || '#cbd5e1',
+                                            border: '1.5px solid #fff',
+                                            boxShadow: 1
+                                          }} />
+                                        </MuiTooltip>
+                                      );
+                                    })}
+                                  </Box>
                                   <Box sx={{ mt: 1 }}>
                                     <Button
                                       size="small"
@@ -1263,7 +1366,7 @@ const Dashboard = () => {
                           <Marker 
                             key={batch.id} 
                             position={[lat, lng]}
-                            icon={createCustomIcon(batch.status)}
+                            icon={createCustomIcon(getBatchBasicStageStatus(batch))}
                             ref={(ref) => {
                               if (ref) markerRefs.current[batch.id] = ref;
                             }}
@@ -1313,20 +1416,25 @@ const Dashboard = () => {
                                       {batch.batch_name}
                                     </Typography>
                                   )}
-                                  <Chip 
-                                    label={batch.status} 
-                                    size="small" 
-                                    color={
-                                      batch.status === 'active' ? 'success' : 
-                                      batch.status === 'completed' ? 'info' : 'default'
-                                    }
-                                    sx={{ 
-                                      fontSize: '0.65rem', 
-                                      height: 18, 
-                                      textTransform: 'capitalize',
-                                      fontWeight: 700
-                                    }} 
-                                  />
+                                  {(() => {
+                                    const basicStatus = getBatchBasicStageStatus(batch);
+                                    return (
+                                      <Chip 
+                                        label={`Basic: ${basicStatus}`} 
+                                        size="small" 
+                                        color={
+                                          basicStatus === 'completed' ? 'success' : 
+                                          basicStatus === 'active' ? 'primary' : 'default'
+                                        }
+                                        sx={{ 
+                                          fontSize: '0.65rem', 
+                                          height: 18, 
+                                          textTransform: 'capitalize',
+                                          fontWeight: 700
+                                        }} 
+                                      />
+                                    );
+                                  })()}
                                 </Box>
                                 <Typography variant="caption" display="block" color="text.secondary" sx={{ mb: 1 }}>
                                   {batch.location.replace(/ > /g, ' • ')}
@@ -1341,6 +1449,28 @@ const Dashboard = () => {
                                   <Typography variant="body2" sx={{ fontSize: '0.8rem' }}>
                                     <strong>Total Trainees:</strong> {batch.participant_count}
                                   </Typography>
+                                  <Box sx={{ display: 'flex', gap: 1, my: 1.5, justifyContent: 'center', alignItems: 'center' }}>
+                                    {(batch.stages || []).map((stage, idx) => {
+                                      const colors = {
+                                        completed: '#22c55e', // Green
+                                        active: '#3b82f6',    // Blue
+                                        scheduled: '#6366f1',   // Indigo
+                                        pending: '#cbd5e1'    // Grey
+                                      };
+                                      return (
+                                        <MuiTooltip key={idx} title={`${stage.stage_type_display}: ${stage.status_display}`}>
+                                          <Box sx={{ 
+                                            width: 10, 
+                                            height: 10, 
+                                            borderRadius: '50%', 
+                                            bgcolor: colors[stage.status] || '#cbd5e1',
+                                            border: '1.5px solid #fff',
+                                            boxShadow: 1
+                                          }} />
+                                        </MuiTooltip>
+                                      );
+                                    })}
+                                  </Box>
                                   <Typography variant="body2" sx={{ fontSize: '0.8rem', fontWeight: 700, mt: 0.5 }}>
                                     Trainers:
                                   </Typography>
@@ -1655,7 +1785,7 @@ const Dashboard = () => {
                           <Marker 
                             key={office.id} 
                             position={[lat, lng]}
-                            icon={createOfficeCountIcon(totalOfficeTrainees)}
+                            icon={createOfficeCountIcon(totalOfficeTrainees, office.name)}
                           >
                             <Tooltip direction="top" offset={[0, -10]} opacity={0.9}>
                               <Box sx={{ p: 0.25 }}>
@@ -1995,25 +2125,103 @@ const Dashboard = () => {
                           {divisionStats.map(div => {
                             const pct = (div.traineeCount / maxTrainees) * 100;
                             return (
-                              <Box key={div.name} sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                                <Typography variant="body2" sx={{ width: 130, fontWeight: 700, textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
-                                  {div.name.replace(' Division', '')}
-                                </Typography>
-                                <Box sx={{ flexGrow: 1, height: 10, bgcolor: 'action.hover', borderRadius: 5, overflow: 'hidden', position: 'relative' }}>
-                                  <motion.div
-                                    initial={{ width: 0 }}
-                                    animate={{ width: `${pct}%` }}
-                                    transition={{ duration: 0.8, ease: "easeOut" }}
-                                    style={{
-                                      height: '100%',
-                                      borderRadius: 5,
-                                      background: `linear-gradient(90deg, ${theme.palette.primary.main}, ${theme.palette.primary.light})`
-                                    }}
-                                  />
+                              <Box key={div.name} sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                                  <Typography variant="body2" sx={{ width: 130, fontWeight: 700, textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+                                    {div.name.replace(' Division', '')}
+                                  </Typography>
+                                  <Box sx={{ flexGrow: 1, height: 12, bgcolor: 'action.hover', borderRadius: 5, overflow: 'hidden', position: 'relative' }}>
+                                    <motion.div
+                                      initial={{ width: 0 }}
+                                      animate={{ width: `${pct}%` }}
+                                      transition={{ duration: 0.8, ease: "easeOut" }}
+                                      style={{
+                                        height: '100%',
+                                        borderRadius: 5,
+                                        display: 'flex',
+                                        overflow: 'hidden'
+                                      }}
+                                    >
+                                      {div.stages.basic > 0 && (
+                                        <MuiTooltip title={`Basic: ${div.stages.basic} Trainees`} arrow>
+                                          <div style={{
+                                            width: `${(div.stages.basic / div.traineeCount) * 100}%`,
+                                            backgroundColor: theme.palette.info.main,
+                                            height: '100%'
+                                          }} />
+                                        </MuiTooltip>
+                                      )}
+                                      {div.stages.refresher_1 > 0 && (
+                                        <MuiTooltip title={`Refresher 1: ${div.stages.refresher_1} Trainees`} arrow>
+                                          <div style={{
+                                            width: `${(div.stages.refresher_1 / div.traineeCount) * 100}%`,
+                                            backgroundColor: theme.palette.warning.main,
+                                            height: '100%'
+                                          }} />
+                                        </MuiTooltip>
+                                      )}
+                                      {div.stages.refresher_2 > 0 && (
+                                        <MuiTooltip title={`Refresher 2: ${div.stages.refresher_2} Trainees`} arrow>
+                                          <div style={{
+                                            width: `${(div.stages.refresher_2 / div.traineeCount) * 100}%`,
+                                            backgroundColor: theme.palette.success.main,
+                                            height: '100%'
+                                          }} />
+                                        </MuiTooltip>
+                                      )}
+                                      {div.stages.refresher_3 > 0 && (
+                                        <MuiTooltip title={`Refresher 3: ${div.stages.refresher_3} Trainees`} arrow>
+                                          <div style={{
+                                            width: `${(div.stages.refresher_3 / div.traineeCount) * 100}%`,
+                                            backgroundColor: theme.palette.secondary.main,
+                                            height: '100%'
+                                          }} />
+                                        </MuiTooltip>
+                                      )}
+                                      {div.stages.refresher_4 > 0 && (
+                                        <MuiTooltip title={`Refresher 4: ${div.stages.refresher_4} Trainees`} arrow>
+                                          <div style={{
+                                            width: `${(div.stages.refresher_4 / div.traineeCount) * 100}%`,
+                                            backgroundColor: theme.palette.error.main,
+                                            height: '100%'
+                                          }} />
+                                        </MuiTooltip>
+                                      )}
+                                    </motion.div>
+                                  </Box>
+                                  <Typography variant="body2" sx={{ width: 50, fontWeight: 800, textAlign: 'right', color: 'primary.main' }}>
+                                    {div.traineeCount}
+                                  </Typography>
                                 </Box>
-                                <Typography variant="body2" sx={{ width: 50, fontWeight: 800, textAlign: 'right', color: 'primary.main' }}>
-                                  {div.traineeCount}
-                                </Typography>
+                                
+                                {/* Stage Breakdown Sub-row */}
+                                <Box sx={{ display: 'flex', gap: 1.5, pl: { xs: 0, sm: '146px' }, flexWrap: 'wrap', mb: 1 }}>
+                                  {div.stages.basic > 0 && (
+                                    <Typography variant="caption" sx={{ fontSize: '0.68rem', color: 'info.main', fontWeight: 700 }}>
+                                      Basic: {div.stages.basic}
+                                    </Typography>
+                                  )}
+                                  {div.stages.refresher_1 > 0 && (
+                                    <Typography variant="caption" sx={{ fontSize: '0.68rem', color: 'warning.main', fontWeight: 700 }}>
+                                      Ref 1: {div.stages.refresher_1}
+                                    </Typography>
+                                  )}
+                                  {div.stages.refresher_2 > 0 && (
+                                    <Typography variant="caption" sx={{ fontSize: '0.68rem', color: 'success.main', fontWeight: 700 }}>
+                                      Ref 2: {div.stages.refresher_2}
+                                    </Typography>
+                                  )}
+                                  {div.stages.refresher_3 > 0 && (
+                                    <Typography variant="caption" sx={{ fontSize: '0.68rem', color: 'secondary.main', fontWeight: 700 }}>
+                                      Ref 3: {div.stages.refresher_3}
+                                    </Typography>
+                                  )}
+                                  {div.stages.refresher_4 > 0 && (
+                                    <Typography variant="caption" sx={{ fontSize: '0.68rem', color: 'error.main', fontWeight: 700 }}>
+                                      Ref 4: {div.stages.refresher_4}
+                                    </Typography>
+                                  )}
+                                </Box>
                               </Box>
                             );
                           })}

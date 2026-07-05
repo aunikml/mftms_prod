@@ -38,7 +38,8 @@ import {
   ArrowBack, 
   Business, 
   Map,
-  Person
+  Person,
+  Visibility
 } from '@mui/icons-material';
 import { api } from '../context/AuthContext';
 
@@ -339,7 +340,15 @@ const DivisionDetail = () => {
                 ) : (
                   offices.map((office) => (
                     <TableRow key={office.id} hover>
-                      <TableCell sx={{ fontWeight: 700, color: 'primary.main' }}>
+                      <TableCell 
+                        sx={{ 
+                          fontWeight: 700, 
+                          color: 'primary.main',
+                          cursor: 'pointer',
+                          '&:hover': { textDecoration: 'underline' }
+                        }}
+                        onClick={() => navigate(`/rm-dashboard?office_id=${office.id}`)}
+                      >
                         {office.name}
                       </TableCell>
                       <TableCell sx={{ fontWeight: 600 }}>
@@ -367,6 +376,14 @@ const DivisionDetail = () => {
                         </Box>
                       </TableCell>
                       <TableCell align="right">
+                        <IconButton 
+                          size="small" 
+                          onClick={() => navigate(`/rm-dashboard?office_id=${office.id}`)} 
+                          color="info" 
+                          sx={{ mr: 1 }}
+                        >
+                          <Visibility fontSize="small" />
+                        </IconButton>
                         <IconButton size="small" onClick={() => handleEditOpen(office)} color="primary" sx={{ mr: 1 }}>
                           <Edit fontSize="small" />
                         </IconButton>

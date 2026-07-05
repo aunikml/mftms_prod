@@ -9,6 +9,7 @@ class UserRole(models.TextChoices):
     TRAINER = 'trainer', 'Trainer'
     LOGISTIC_MANAGER = 'logistic_manager', 'Logistic Manager'
     REGIONAL_MANAGER = 'regional_manager', 'RM - Regional Manager'
+    OPERATIONAL_MANAGER = 'operational_manager', 'Operational Manager'
 
 class UserManager(BaseUserManager):
     def create_user(self, email, first_name, last_name, password=None, role=UserRole.TRAINER, **extra_fields):

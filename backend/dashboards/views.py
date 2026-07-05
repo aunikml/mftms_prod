@@ -48,13 +48,21 @@ class DashboardViewSet(viewsets.ViewSet):
     def regional_manager(self, request):
         try:
             user = request.user
-            if user.role == UserRole.REGIONAL_MANAGER:
-                offices = user.regional_offices.all()
-                participants = Participant.objects.filter(regional_office__in=offices)
-            elif user.role in [UserRole.SUPER_ADMIN, UserRole.PROGRAM_SUPERVISOR]:
-                participants = Participant.objects.all()
+            office_id = request.query_params.get('office_id')
+            if office_id:
+                participants = Participant.objects.filter(regional_office_id=office_id)
+                if user.role == UserRole.REGIONAL_MANAGER:
+                    offices = user.regional_offices.all()
+                    if not offices.filter(id=office_id).exists():
+                        return Response({"detail": "Permission denied. You do not manage this Regional Office."}, status=status.HTTP_403_FORBIDDEN)
             else:
-                return Response({"detail": "Permission denied. Only Regional Managers can view this dashboard."}, status=status.HTTP_403_FORBIDDEN)
+                if user.role == UserRole.REGIONAL_MANAGER:
+                    offices = user.regional_offices.all()
+                    participants = Participant.objects.filter(regional_office__in=offices)
+                elif user.role in [UserRole.SUPER_ADMIN, UserRole.PROGRAM_SUPERVISOR]:
+                    participants = Participant.objects.all()
+                else:
+                    return Response({"detail": "Permission denied. Only Regional Managers can view this dashboard."}, status=status.HTTP_403_FORBIDDEN)
 
             from batches.models import Attendance
             attendance_records = Attendance.objects.filter(participant__in=participants).select_related('stage')
@@ -97,7 +105,9 @@ class DashboardViewSet(viewsets.ViewSet):
                     "cohort_name": p.batch.cohort.name if (p.batch and p.batch.cohort) else "-",
                     "basic_attendance": get_rate_str('basic'),
                     "refresher_1_attendance": get_rate_str('refresher_1'),
-                    "refresher_2_attendance": get_rate_str('refresher_2')
+                    "refresher_2_attendance": get_rate_str('refresher_2'),
+                    "refresher_3_attendance": get_rate_str('refresher_3'),
+                    "refresher_4_attendance": get_rate_str('refresher_4')
                 })
 
             return Response(results, status=status.HTTP_200_OK)
@@ -133,7 +143,7 @@ class DashboardViewSet(viewsets.ViewSet):
                     "cohorts": {}
                 }
             
-            stage_order = {'basic': 1, 'refresher_1': 2, 'refresher_2': 3}
+            stage_order = {'basic': 1, 'refresher_1': 2, 'refresher_2': 3, 'refresher_3': 4, 'refresher_4': 5}
             batch_stage_cache = {}
             
             def get_batch_active_stage(batch):
@@ -169,7 +179,9 @@ class DashboardViewSet(viewsets.ViewSet):
                         "stages": {
                           "basic": 0,
                           "refresher_1": 0,
-                          "refresher_2": 0
+                          "refresher_2": 0,
+                          "refresher_3": 0,
+                          "refresher_4": 0
                         }
                     }
                 
@@ -211,7 +223,7 @@ class DashboardViewSet(viewsets.ViewSet):
             if program and program.lower() != 'all':
                 participants = participants.filter(batch__program=program.lower())
                 
-            stage_order = {'basic': 1, 'refresher_1': 2, 'refresher_2': 3}
+            stage_order = {'basic': 1, 'refresher_1': 2, 'refresher_2': 3, 'refresher_3': 4, 'refresher_4': 5}
             results = []
             
             for p in participants:

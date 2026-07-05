@@ -278,7 +278,8 @@ const UserManagement = () => {
       master_trainer: { label: 'Master Trainer', color: 'success' },
       trainer: { label: 'Trainer', color: 'info' },
       logistic_manager: { label: 'Logistics', color: 'warning' },
-      regional_manager: { label: 'RM - Regional Manager', color: 'default' }
+      regional_manager: { label: 'RM - Regional Manager', color: 'default' },
+      operational_manager: { label: 'Operational Manager', color: 'default' }
     };
     const info = roleColors[role] || { label: role, color: 'default' };
     return <Chip label={info.label} color={info.color} size="small" variant="outlined" sx={{ fontWeight: 600 }} />;
@@ -463,6 +464,7 @@ const UserManagement = () => {
                     <MenuItem value="trainer">Trainer</MenuItem>
                     <MenuItem value="logistic_manager">Logistic Manager</MenuItem>
                     <MenuItem value="regional_manager">RM - Regional Manager</MenuItem>
+                    <MenuItem value="operational_manager">Operational Manager</MenuItem>
                   </Select>
                 </FormControl>
               </Grid>
@@ -595,6 +597,7 @@ const UserManagement = () => {
                       <MenuItem value="trainer">Trainer</MenuItem>
                       <MenuItem value="logistic_manager">Logistic Manager</MenuItem>
                       <MenuItem value="regional_manager">RM - Regional Manager</MenuItem>
+                      <MenuItem value="operational_manager">Operational Manager</MenuItem>
                     </Select>
                   </FormControl>
                 </Grid>
@@ -734,6 +737,7 @@ const UserManagement = () => {
                     <MenuItem value="trainer">Trainer</MenuItem>
                     <MenuItem value="logistic_manager">Logistic Manager</MenuItem>
                     <MenuItem value="regional_manager">RM - Regional Manager</MenuItem>
+                    <MenuItem value="operational_manager">Operational Manager</MenuItem>
                   </Select>
                 </FormControl>
               </Grid>

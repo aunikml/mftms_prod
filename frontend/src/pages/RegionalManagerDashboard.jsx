@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Box,
   Typography,
@@ -51,6 +52,9 @@ import { api } from '../context/AuthContext';
 const RegionalManagerDashboard = () => {
   const theme = useTheme();
   const isDarkMode = theme.palette.mode === 'dark';
+
+  const [searchParams] = useSearchParams();
+  const officeId = searchParams.get('office_id');
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -328,6 +332,56 @@ const RegionalManagerDashboard = () => {
                 </Paper>
               </Box>
 
+              {/* Stage Progression Progress Bar */}
+              {(() => {
+                const completedStagesCount = ['basic', 'refresher_1', 'refresher_2', 'refresher_3', 'refresher_4'].filter(
+                  stageKey => selectedTrainee.attendance_by_stage?.[stageKey]?.status?.toLowerCase() === 'completed'
+                ).length;
+                return (
+                  <Box sx={{ mb: 4 }}>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+                      <Typography variant="subtitle2" color="primary" sx={{ fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.8px', fontSize: '0.75rem' }}>
+                        Stage Progression ({completedStagesCount}/5 Completed)
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 800, color: 'primary.main' }}>
+                        {Math.round((completedStagesCount / 5) * 100)}%
+                      </Typography>
+                    </Box>
+                    <Box sx={{ width: '100%', height: 10, bgcolor: 'action.hover', borderRadius: 5, overflow: 'hidden', border: '1px solid', borderColor: 'divider' }}>
+                      <Box 
+                        sx={{ 
+                          width: `${(completedStagesCount / 5) * 100}%`, 
+                          height: '100%', 
+                          background: 'linear-gradient(90deg, #4f46e5 0%, #0d9488 100%)', 
+                          borderRadius: 5,
+                          transition: 'width 0.5s ease-out'
+                        }} 
+                      />
+                    </Box>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}>
+                      {['Basic', 'Ref 1', 'Ref 2', 'Ref 3', 'Ref 4'].map((lbl, idx) => {
+                        const stageKeys = ['basic', 'refresher_1', 'refresher_2', 'refresher_3', 'refresher_4'];
+                        const stageStatus = selectedTrainee.attendance_by_stage?.[stageKeys[idx]]?.status?.toLowerCase() || 'pending';
+                        const isCompleted = stageStatus === 'completed';
+                        const isActive = stageStatus === 'active';
+                        return (
+                          <Typography 
+                            key={lbl} 
+                            variant="caption" 
+                            sx={{ 
+                              fontWeight: isCompleted || isActive ? 800 : 500, 
+                              color: isCompleted ? 'success.main' : isActive ? 'primary.main' : 'text.disabled' 
+                            }}
+                          >
+                            {lbl}
+                          </Typography>
+                        );
+                      })}
+                    </Box>
+                  </Box>
+                );
+              })()}
+
               {/* Attendance Breakdown */}
               <Box>
                 <Typography variant="subtitle2" color="primary" sx={{ fontWeight: 800, mb: 1.5, textTransform: 'uppercase', letterSpacing: '0.8px', fontSize: '0.75rem' }}>
@@ -335,7 +389,7 @@ const RegionalManagerDashboard = () => {
                 </Typography>
                 
                 <Grid container spacing={2}>
-                  {['basic', 'refresher_1', 'refresher_2'].map((stageKey) => {
+                  {['basic', 'refresher_1', 'refresher_2', 'refresher_3', 'refresher_4'].map((stageKey) => {
                     const stageData = selectedTrainee.attendance_by_stage?.[stageKey] || {
                       status: 'Pending',
                       present: 0,
@@ -347,6 +401,8 @@ const RegionalManagerDashboard = () => {
                     let label = 'Basic';
                     if (stageKey === 'refresher_1') label = 'Refresher 1';
                     if (stageKey === 'refresher_2') label = 'Refresher 2';
+                    if (stageKey === 'refresher_3') label = 'Refresher 3';
+                    if (stageKey === 'refresher_4') label = 'Refresher 4';
 
                     let statusColor = 'default';
                     if (stageData.status.toLowerCase() === 'completed') statusColor = 'success';
@@ -439,12 +495,18 @@ const RegionalManagerDashboard = () => {
     </Box>
   );
 
+  const officeName = React.useMemo(() => {
+    if (!officeId || trainees.length === 0) return '';
+    return trainees[0].regional_office || '';
+  }, [officeId, trainees]);
+
   useEffect(() => {
     const fetchDashboardData = async () => {
       setLoading(true);
       setError('');
       try {
-        const res = await api.get('dashboards/regional-manager/');
+        const url = officeId ? `dashboards/regional-manager/?office_id=${officeId}` : 'dashboards/regional-manager/';
+        const res = await api.get(url);
         setTrainees(res.data);
       } catch (err) {
         console.error(err);
@@ -454,7 +516,7 @@ const RegionalManagerDashboard = () => {
       }
     };
     fetchDashboardData();
-  }, []);
+  }, [officeId]);
 
   // Group trainees by cohort to compute breakdown
   const cohortBreakdown = React.useMemo(() => {
@@ -541,10 +603,12 @@ const RegionalManagerDashboard = () => {
     <Box>
       <Box sx={{ mb: 4 }}>
         <Typography variant="h4" sx={{ fontWeight: 800, letterSpacing: '-0.5px' }}>
-          Regional Manager Dashboard
+          Regional Manager Dashboard {officeName ? ` - ${officeName}` : ''}
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-          Monitor progression and attendance records for trainees in your regional offices.
+          {officeName 
+            ? `Monitor progression and attendance records for trainees in the ${officeName} Regional Office.` 
+            : 'Monitor progression and attendance records for trainees in your regional offices.'}
         </Typography>
       </Box>
 
@@ -717,12 +781,14 @@ const RegionalManagerDashboard = () => {
                   <TableCell sx={{ fontWeight: 700 }} align="center">Basic Attendance</TableCell>
                   <TableCell sx={{ fontWeight: 700 }} align="center">Refresher 1</TableCell>
                   <TableCell sx={{ fontWeight: 700 }} align="center">Refresher 2</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }} align="center">Refresher 3</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }} align="center">Refresher 4</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {filteredTrainees.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={10} align="center" sx={{ py: 6 }}>
+                    <TableCell colSpan={12} align="center" sx={{ py: 6 }}>
                       {searchQuery || selectedCohort !== 'All' ? "No matching trainees found." : "No trainees enrolled under your regional offices."}
                     </TableCell>
                   </TableRow>
@@ -755,7 +821,9 @@ const RegionalManagerDashboard = () => {
                             attendance_by_stage: {
                               basic: { status: 'Pending', present: 0, absent: 0, late: 0 },
                               refresher_1: { status: 'Pending', present: 0, absent: 0, late: 0 },
-                              refresher_2: { status: 'Pending', present: 0, absent: 0, late: 0 }
+                              refresher_2: { status: 'Pending', present: 0, absent: 0, late: 0 },
+                              refresher_3: { status: 'Pending', present: 0, absent: 0, late: 0 },
+                              refresher_4: { status: 'Pending', present: 0, absent: 0, late: 0 }
                             }
                           });
                           setTraineeDetailsOpen(true);
@@ -788,6 +856,8 @@ const RegionalManagerDashboard = () => {
                       <TableCell align="center">{getAttendanceChip(t.basic_attendance)}</TableCell>
                       <TableCell align="center">{getAttendanceChip(t.refresher_1_attendance)}</TableCell>
                       <TableCell align="center">{getAttendanceChip(t.refresher_2_attendance)}</TableCell>
+                      <TableCell align="center">{getAttendanceChip(t.refresher_3_attendance)}</TableCell>
+                      <TableCell align="center">{getAttendanceChip(t.refresher_4_attendance)}</TableCell>
                     </TableRow>
                   ))
                 )}

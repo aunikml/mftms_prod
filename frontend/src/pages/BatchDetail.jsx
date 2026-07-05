@@ -83,6 +83,8 @@ const BatchDetail = () => {
 
   // Dialog State - Participant Edit
   const [editOpen, setEditOpen] = useState(false);
+  // Dialog State - Participant View
+  const [viewOpen, setViewOpen] = useState(false);
   const [selectedParticipant, setSelectedParticipant] = useState(null);
   const [editForm, setEditForm] = useState({ first_name: '', last_name: '', email: '', phone_number: '' });
   const [editSubmitting, setEditSubmitting] = useState(false);
@@ -820,6 +822,63 @@ const BatchDetail = () => {
     );
   });
 
+  const renderStageStatusSelector = (stage) => {
+    if (!stage) return null;
+    return (
+      <FormControl size="small" sx={{ minWidth: 120 }}>
+        <Select
+          value={stage.status}
+          onChange={async (e) => {
+            const newStatus = e.target.value;
+            try {
+              await api.patch(`batch-stages/${stage.id}/`, { status: newStatus });
+              fetchBatchAndParticipants();
+            } catch (err) {
+              console.error("Failed to update stage status", err);
+            }
+          }}
+          disabled={!canEditStages}
+          sx={{ 
+            fontWeight: 700,
+            fontSize: '0.7rem',
+            height: 24,
+            borderRadius: 1.5,
+            bgcolor: 
+              stage.status === 'completed' ? 'success.light' : 
+              stage.status === 'active' ? 'secondary.light' : 
+              stage.status === 'scheduled' ? 'primary.light' : 'warning.light',
+            color: 
+              stage.status === 'completed' ? 'success.contrastText' : 
+              stage.status === 'active' ? 'secondary.contrastText' : 
+              stage.status === 'scheduled' ? 'primary.contrastText' : 'warning.contrastText',
+            '& .MuiSelect-select': {
+              py: 0.25,
+              px: 1
+            }
+          }}
+        >
+          <MenuItem value="scheduled">Scheduled</MenuItem>
+          <MenuItem value="active">Active</MenuItem>
+          <MenuItem value="completed">Completed</MenuItem>
+        </Select>
+      </FormControl>
+    );
+  };
+
+  const renderStageStatus = (stage) => {
+    if (!stage || stage.status === 'pending') {
+      return (
+        <Chip 
+          label="Pending Schedule" 
+          color="warning" 
+          size="small" 
+          sx={{ fontWeight: 700 }} 
+        />
+      );
+    }
+    return renderStageStatusSelector(stage);
+  };
+
   const canEditStages = canManageBatch || batch?.trainers_details?.some(t => t.id === user?.id);
 
   const getStageData = (stageType) => {
@@ -953,10 +1012,10 @@ const BatchDetail = () => {
       <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
         <Tabs value={activeSubTab} onChange={(e, val) => setActiveSubTab(val)} aria-label="batch sub tabs">
           <Tab label="Trainees" sx={{ fontWeight: 600 }} />
-          <Tab label="Trainers" sx={{ fontWeight: 600 }} />
+          <Tab label="Stage Schedule" sx={{ fontWeight: 600 }} />
           <Tab label="Attendance Tracking" sx={{ fontWeight: 600 }} />
           <Tab label="Logistics" sx={{ fontWeight: 600 }} />
-          <Tab label="Stage Schedule" sx={{ fontWeight: 600 }} />
+          <Tab label="Trainers" sx={{ fontWeight: 600 }} />
         </Tabs>
       </Box>
 
@@ -982,27 +1041,31 @@ const BatchDetail = () => {
                   <IconButton onClick={fetchBatchAndParticipants} disabled={loading} color="primary" sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
                     <Refresh />
                   </IconButton>
-                  <Button
-                    variant="outlined"
-                    startIcon={<CloudUpload />}
-                    onClick={handleUploadOpen}
-                    sx={{ fontWeight: 700, borderRadius: 2 }}
-                  >
-                    Import CSV
-                  </Button>
-                  <Button
-                    variant="contained"
-                    startIcon={<Add />}
-                    onClick={handleAddOpen}
-                    sx={{
-                      background: 'linear-gradient(135deg, #4f46e5 0%, #6366f1 100%)',
-                      color: '#fff',
-                      fontWeight: 700,
-                      borderRadius: 2
-                    }}
-                  >
-                    Add Trainee
-                  </Button>
+                  {canManageBatch && (
+                    <>
+                      <Button
+                        variant="outlined"
+                        startIcon={<CloudUpload />}
+                        onClick={handleUploadOpen}
+                        sx={{ fontWeight: 700, borderRadius: 2 }}
+                      >
+                        Import CSV
+                      </Button>
+                      <Button
+                        variant="contained"
+                        startIcon={<Add />}
+                        onClick={handleAddOpen}
+                        sx={{
+                          background: 'linear-gradient(135deg, #4f46e5 0%, #6366f1 100%)',
+                          color: '#fff',
+                          fontWeight: 700,
+                          borderRadius: 2
+                        }}
+                      >
+                        Add Trainee
+                      </Button>
+                    </>
+                  )}
                 </Grid>
               </Grid>
             </CardContent>
@@ -1020,7 +1083,7 @@ const BatchDetail = () => {
                       <TableCell sx={{ fontWeight: 700 }}>Email</TableCell>
                       <TableCell sx={{ fontWeight: 700 }}>Phone Number</TableCell>
                       <TableCell sx={{ fontWeight: 700 }}>Regional Office</TableCell>
-                      <TableCell sx={{ fontWeight: 700 }} align="right">Actions</TableCell>
+                      {canManageBatch && <TableCell sx={{ fontWeight: 700 }} align="right">Actions</TableCell>}
                     </TableRow>
                   </TableHead>
                   <TableBody>
@@ -1033,7 +1096,20 @@ const BatchDetail = () => {
                     ) : (
                       filteredParticipants.map((p) => (
                         <TableRow key={p.id} hover>
-                          <TableCell sx={{ fontWeight: 700, color: 'primary.main' }}>
+                          <TableCell 
+                            sx={{ 
+                              fontWeight: 700, 
+                              color: 'primary.main',
+                              cursor: 'pointer',
+                              '&:hover': {
+                                textDecoration: 'underline'
+                              }
+                            }}
+                            onClick={() => {
+                              setSelectedParticipant(p);
+                              setViewOpen(true);
+                            }}
+                          >
                             {p.participant_id}
                           </TableCell>
                           <TableCell sx={{ fontWeight: 600 }}>
@@ -1070,14 +1146,16 @@ const BatchDetail = () => {
                               </Typography>
                             )}
                           </TableCell>
-                          <TableCell align="right">
-                            <IconButton size="small" onClick={() => handleEditOpen(p)} color="primary" sx={{ mr: 1 }}>
-                              <Edit fontSize="small" />
-                            </IconButton>
-                            <IconButton size="small" onClick={() => handleDeleteOpen(p)} color="error">
-                              <Delete fontSize="small" />
-                            </IconButton>
-                          </TableCell>
+                          {canManageBatch && (
+                            <TableCell align="right">
+                              <IconButton size="small" onClick={() => handleEditOpen(p)} color="primary" sx={{ mr: 1 }}>
+                                <Edit fontSize="small" />
+                              </IconButton>
+                              <IconButton size="small" onClick={() => handleDeleteOpen(p)} color="error">
+                                <Delete fontSize="small" />
+                              </IconButton>
+                            </TableCell>
+                          )}
                         </TableRow>
                       ))
                     )}
@@ -1089,7 +1167,7 @@ const BatchDetail = () => {
         </Box>
       )}
 
-      {activeSubTab === 1 && (
+      {activeSubTab === 4 && (
         <Box>
           {/* Google Calendar Connection Card for Trainers and Admins/Managers */}
           {((isTrainerRole && batch?.trainers_details?.some(t => t.id === user?.id)) || canManageBatch) && (
@@ -1300,6 +1378,8 @@ const BatchDetail = () => {
                       <MenuItem value="basic">Basic Training</MenuItem>
                       <MenuItem value="refresher_1">Refresher Course 1</MenuItem>
                       <MenuItem value="refresher_2">Refresher Course 2</MenuItem>
+                      <MenuItem value="refresher_3">Refresher Course 3</MenuItem>
+                      <MenuItem value="refresher_4">Refresher Course 4</MenuItem>
                     </Select>
                   </FormControl>
 
@@ -2045,7 +2125,7 @@ const BatchDetail = () => {
         </Box>
       )}
 
-      {activeSubTab === 4 && (
+      {activeSubTab === 1 && (
         <Box>
           {stageError && (
             <Alert severity="error" sx={{ mb: 3, borderRadius: 2 }} onClose={() => setStageError('')}>
@@ -2059,7 +2139,7 @@ const BatchDetail = () => {
                 Training Progression & Stage Schedule
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                Track and schedule the progression of trainees through the three standard stages: Basic Training, Refresher 1, and Refresher 2.
+                Track and schedule the progression of trainees through the five standard stages: Basic Training, Refresher 1, Refresher 2, Refresher 3, and Refresher 4.
               </Typography>
             </CardContent>
           </Card>
@@ -2123,12 +2203,7 @@ const BatchDetail = () => {
                           Fundamental training course initialized automatically on batch registration.
                         </Typography>
                         <Box sx={{ display: 'flex', gap: 1.5, mt: 2, flexWrap: 'wrap', alignItems: 'center' }}>
-                          <Chip 
-                            label={isCompleted ? 'Completed' : 'Scheduled'} 
-                            color={isCompleted ? 'success' : 'primary'} 
-                            size="small" 
-                            sx={{ fontWeight: 700 }} 
-                          />
+                          {renderStageStatus(stage)}
                           <Chip label="Face-to-Face" variant="outlined" size="small" sx={{ fontWeight: 600 }} />
                           <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>
                             Date: {stage?.start_date || batch?.start_date}
@@ -2207,16 +2282,7 @@ const BatchDetail = () => {
                         </Typography>
                         {!isLocked && (
                           <Box sx={{ display: 'flex', gap: 1.5, mt: 2, flexWrap: 'wrap', alignItems: 'center' }}>
-                            <Chip 
-                              label={isCompleted ? 'Completed' : isScheduled ? 'Scheduled' : 'Pending Schedule'} 
-                              color={isCompleted ? 'success' : isScheduled ? 'secondary' : 'warning'} 
-                              size="small" 
-                              sx={{ 
-                                fontWeight: 700,
-                                bgcolor: isScheduled ? '#ec4899' : undefined,
-                                color: isScheduled ? '#fff' : undefined
-                              }} 
-                            />
+                            {renderStageStatus(stage)}
                             {stage?.format && (
                               <Chip 
                                 label={stage.format === 'online' ? 'Online' : 'Face-to-Face'} 
@@ -2333,16 +2399,7 @@ const BatchDetail = () => {
                         </Typography>
                         {!isLocked && (
                           <Box sx={{ display: 'flex', gap: 1.5, mt: 2, flexWrap: 'wrap', alignItems: 'center' }}>
-                            <Chip 
-                              label={isCompleted ? 'Completed' : isScheduled ? 'Scheduled' : 'Pending Schedule'} 
-                              color={isCompleted ? 'success' : isScheduled ? 'primary' : 'warning'} 
-                              size="small" 
-                              sx={{ 
-                                fontWeight: 700,
-                                bgcolor: isScheduled ? '#8b5cf6' : undefined,
-                                color: isScheduled ? '#fff' : undefined
-                              }} 
-                            />
+                            {renderStageStatus(stage)}
                             {stage?.format && (
                               <Chip 
                                 label={stage.format === 'online' ? 'Online' : 'Face-to-Face'} 
@@ -2383,6 +2440,236 @@ const BatchDetail = () => {
                                   variant="outlined"
                                   onClick={() => handleOpenScheduleDialog('refresher_2', stage)}
                                   sx={{ fontWeight: 700, borderRadius: 2, color: '#8b5cf6', borderColor: '#8b5cf6', '&:hover': { borderColor: '#7c3aed', bgcolor: '#f5f3ff' } }}
+                                >
+                                  Reschedule
+                                </Button>
+                                <Button
+                                  variant="contained"
+                                  color="success"
+                                  startIcon={<CheckCircle />}
+                                  onClick={() => handleCompleteStage(stage.id)}
+                                  sx={{ fontWeight: 700, borderRadius: 2 }}
+                                >
+                                  Mark Completed
+                                </Button>
+                              </>
+                            )}
+                          </>
+                        )}
+                      </Grid>
+                    </Grid>
+                  </CardContent>
+                </Card>
+              );
+            })()}
+
+            {/* STAGE 4: REFRESHER 3 */}
+            {(() => {
+              const stage = getStageData('refresher_3');
+              const isCompleted = stage?.status === 'completed';
+              const isScheduled = stage?.status === 'scheduled';
+              const isLocked = false;
+
+              return (
+                <Card sx={{ 
+                  borderRadius: 3, 
+                  border: '1px solid', 
+                  borderColor: isLocked ? 'divider' : isCompleted ? 'success.light' : isScheduled ? 'teal.light' : 'warning.light', 
+                  position: 'relative', 
+                  zIndex: 1, 
+                  ml: { xs: 6, sm: 10 },
+                  opacity: isLocked ? 0.65 : 1,
+                  bgcolor: isLocked ? 'action.hover' : 'background.paper',
+                  transition: 'all 0.3s ease',
+                  '&:hover': isLocked ? {} : { transform: 'translateY(-2px)', boxShadow: 3 }
+                }}>
+                  <Box sx={{ 
+                    position: 'absolute', 
+                    left: { xs: -48, sm: -70 }, 
+                    top: '50%', 
+                    transform: 'translateY(-50%)',
+                    width: { xs: 32, sm: 40 }, 
+                    height: { xs: 32, sm: 40 }, 
+                    borderRadius: '50%', 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    justifyContent: 'center', 
+                    bgcolor: isLocked ? 'text.disabled' : isCompleted ? 'success.main' : isScheduled ? '#0d9488' : 'warning.main', 
+                    color: '#fff',
+                    boxShadow: isLocked ? 0 : 2
+                  }}>
+                    {isLocked ? <Lock fontSize="small" /> : isCompleted ? <CheckCircle fontSize="small" /> : isScheduled ? <CalendarToday fontSize="small" /> : <LockOpen fontSize="small" />}
+                  </Box>
+                  <CardContent sx={{ p: 3 }}>
+                    <Grid container spacing={2} alignItems="center" justifyContent="space-between">
+                      <Grid item xs={12} md={7}>
+                        <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: 1 }}>
+                          Stage 4
+                        </Typography>
+                        <Typography variant="h5" sx={{ fontWeight: 800, mt: 0.5, display: 'flex', alignItems: 'center', gap: 1 }}>
+                          Refresher Course 3 {isLocked && <Chip label="Locked" size="small" variant="outlined" sx={{ fontWeight: 700 }} />}
+                        </Typography>
+                        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                          Third refresher training stage. Can be scheduled online or face-to-face.
+                        </Typography>
+                        {!isLocked && (
+                          <Box sx={{ display: 'flex', gap: 1.5, mt: 2, flexWrap: 'wrap', alignItems: 'center' }}>
+                            {renderStageStatus(stage)}
+                            {stage?.format && (
+                              <Chip 
+                                label={stage.format === 'online' ? 'Online' : 'Face-to-Face'} 
+                                variant="outlined" 
+                                size="small" 
+                                sx={{ fontWeight: 600 }} 
+                              />
+                            )}
+                            {stage?.start_date && (
+                              <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>
+                                Date: {stage.start_date} {stage.end_date !== stage.start_date ? `to ${stage.end_date}` : ''}
+                              </Typography>
+                            )}
+                          </Box>
+                        )}
+                      </Grid>
+                      <Grid item xs={12} md={5} sx={{ display: 'flex', gap: 1.5, justifyContent: { md: 'flex-end' }, flexWrap: 'wrap' }}>
+                        {!isLocked && canEditStages && (
+                          <>
+                            {!stage && (
+                              <Button
+                                variant="contained"
+                                startIcon={<Add />}
+                                onClick={() => handleOpenScheduleDialog('refresher_3')}
+                                sx={{ 
+                                  fontWeight: 700, 
+                                  borderRadius: 2,
+                                  background: 'linear-gradient(135deg, #0d9488 0%, #14b8a6 100%)',
+                                  color: '#fff'
+                                }}
+                              >
+                                Schedule Stage
+                              </Button>
+                            )}
+                            {isScheduled && (
+                              <>
+                                <Button
+                                  variant="outlined"
+                                  onClick={() => handleOpenScheduleDialog('refresher_3', stage)}
+                                  sx={{ fontWeight: 700, borderRadius: 2, color: '#0d9488', borderColor: '#0d9488', '&:hover': { borderColor: '#14b8a6', bgcolor: '#f0fdfa' } }}
+                                >
+                                  Reschedule
+                                </Button>
+                                <Button
+                                  variant="contained"
+                                  color="success"
+                                  startIcon={<CheckCircle />}
+                                  onClick={() => handleCompleteStage(stage.id)}
+                                  sx={{ fontWeight: 700, borderRadius: 2 }}
+                                >
+                                  Mark Completed
+                                </Button>
+                              </>
+                            )}
+                          </>
+                        )}
+                      </Grid>
+                    </Grid>
+                  </CardContent>
+                </Card>
+              );
+            })()}
+
+            {/* STAGE 5: REFRESHER 4 */}
+            {(() => {
+              const stage = getStageData('refresher_4');
+              const isCompleted = stage?.status === 'completed';
+              const isScheduled = stage?.status === 'scheduled';
+              const isLocked = false;
+
+              return (
+                <Card sx={{ 
+                  borderRadius: 3, 
+                  border: '1px solid', 
+                  borderColor: isLocked ? 'divider' : isCompleted ? 'success.light' : isScheduled ? 'amber.light' : 'warning.light', 
+                  position: 'relative', 
+                  zIndex: 1, 
+                  ml: { xs: 6, sm: 10 },
+                  opacity: isLocked ? 0.65 : 1,
+                  bgcolor: isLocked ? 'action.hover' : 'background.paper',
+                  transition: 'all 0.3s ease',
+                  '&:hover': isLocked ? {} : { transform: 'translateY(-2px)', boxShadow: 3 }
+                }}>
+                  <Box sx={{ 
+                    position: 'absolute', 
+                    left: { xs: -48, sm: -70 }, 
+                    top: '50%', 
+                    transform: 'translateY(-50%)',
+                    width: { xs: 32, sm: 40 }, 
+                    height: { xs: 32, sm: 40 }, 
+                    borderRadius: '50%', 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    justifyContent: 'center', 
+                    bgcolor: isLocked ? 'text.disabled' : isCompleted ? 'success.main' : isScheduled ? '#d97706' : 'warning.main', 
+                    color: '#fff',
+                    boxShadow: isLocked ? 0 : 2
+                  }}>
+                    {isLocked ? <Lock fontSize="small" /> : isCompleted ? <CheckCircle fontSize="small" /> : isScheduled ? <CalendarToday fontSize="small" /> : <LockOpen fontSize="small" />}
+                  </Box>
+                  <CardContent sx={{ p: 3 }}>
+                    <Grid container spacing={2} alignItems="center" justifyContent="space-between">
+                      <Grid item xs={12} md={7}>
+                        <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: 1 }}>
+                          Stage 5
+                        </Typography>
+                        <Typography variant="h5" sx={{ fontWeight: 800, mt: 0.5, display: 'flex', alignItems: 'center', gap: 1 }}>
+                          Refresher Course 4 {isLocked && <Chip label="Locked" size="small" variant="outlined" sx={{ fontWeight: 700 }} />}
+                        </Typography>
+                        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                          Fourth refresher training stage. Can be scheduled online or face-to-face.
+                        </Typography>
+                        {!isLocked && (
+                          <Box sx={{ display: 'flex', gap: 1.5, mt: 2, flexWrap: 'wrap', alignItems: 'center' }}>
+                            {renderStageStatus(stage)}
+                            {stage?.format && (
+                              <Chip 
+                                label={stage.format === 'online' ? 'Online' : 'Face-to-Face'} 
+                                variant="outlined" 
+                                size="small" 
+                                sx={{ fontWeight: 600 }} 
+                              />
+                            )}
+                            {stage?.start_date && (
+                              <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>
+                                Date: {stage.start_date} {stage.end_date !== stage.start_date ? `to ${stage.end_date}` : ''}
+                              </Typography>
+                            )}
+                          </Box>
+                        )}
+                      </Grid>
+                      <Grid item xs={12} md={5} sx={{ display: 'flex', gap: 1.5, justifyContent: { md: 'flex-end' }, flexWrap: 'wrap' }}>
+                        {!isLocked && canEditStages && (
+                          <>
+                            {!stage && (
+                              <Button
+                                variant="contained"
+                                startIcon={<Add />}
+                                onClick={() => handleOpenScheduleDialog('refresher_4')}
+                                sx={{ 
+                                  fontWeight: 700, 
+                                  borderRadius: 2,
+                                  background: 'linear-gradient(135deg, #d97706 0%, #b45309 100%)',
+                                  color: '#fff'
+                                }}
+                              >
+                                Schedule Stage
+                              </Button>
+                            )}
+                            {isScheduled && (
+                              <>
+                                <Button
+                                  variant="outlined"
+                                  onClick={() => handleOpenScheduleDialog('refresher_4', stage)}
+                                  sx={{ fontWeight: 700, borderRadius: 2, color: '#d97706', borderColor: '#d97706', '&:hover': { borderColor: '#b45309', bgcolor: '#fffbeb' } }}
                                 >
                                   Reschedule
                                 </Button>
@@ -2790,6 +3077,266 @@ const BatchDetail = () => {
         </DialogActions>
       </Dialog>
 
+      {/* --- VIEW PARTICIPANT DIALOG --- */}
+      <Dialog 
+        open={viewOpen} 
+        onClose={() => setViewOpen(false)} 
+        maxWidth="sm" 
+        fullWidth
+        scroll="paper"
+        PaperProps={{
+          sx: { 
+            borderRadius: '20px', 
+            overflow: 'hidden', 
+            boxShadow: '0 24px 48px rgba(0,0,0,0.15)',
+            bgcolor: 'background.paper'
+          }
+        }}
+      >
+        {selectedParticipant && (
+          <>
+            {/* Dialog Header Banner */}
+            <Box 
+              sx={{ 
+                background: 'linear-gradient(135deg, #4f46e5 0%, #6366f1 100%)',
+                p: 3, 
+                color: '#fff',
+                position: 'relative'
+              }}
+            >
+              <IconButton 
+                onClick={() => setViewOpen(false)}
+                sx={{ position: 'absolute', top: 16, right: 16, color: '#fff' }}
+              >
+                <Cancel />
+              </IconButton>
+              
+              <Typography variant="h5" sx={{ fontWeight: 800, letterSpacing: '-0.5px', mb: 0.5 }}>
+                Trainee Profile
+              </Typography>
+              <Typography variant="body2" sx={{ opacity: 0.85, fontWeight: 600 }}>
+                PIN: {selectedParticipant.participant_id}
+              </Typography>
+            </Box>
+
+            <DialogContent sx={{ p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
+              {/* Personal Information */}
+              <Box>
+                <Typography variant="subtitle2" color="primary" sx={{ fontWeight: 800, mb: 1.5, textTransform: 'uppercase', letterSpacing: '0.8px', fontSize: '0.75rem' }}>
+                  Personal Information
+                </Typography>
+                <Paper variant="outlined" sx={{ p: 2, borderRadius: '12px', bgcolor: 'action.hover', border: '1px solid', borderColor: 'divider' }}>
+                  <Grid container spacing={2}>
+                    <Grid item xs={12} sm={6}>
+                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontWeight: 600 }}>
+                        Full Name
+                      </Typography>
+                      <Typography variant="body1" sx={{ fontWeight: 700 }}>
+                        {selectedParticipant.first_name} {selectedParticipant.last_name}
+                      </Typography>
+                    </Grid>
+                    
+                    <Grid item xs={12} sm={6}>
+                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontWeight: 600 }}>
+                        Email Address
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 600, wordBreak: 'break-all' }}>
+                        {selectedParticipant.email}
+                      </Typography>
+                    </Grid>
+
+                    <Grid item xs={12} sm={6}>
+                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontWeight: 600 }}>
+                        Phone Number
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                        {selectedParticipant.phone_number || 'N/A'}
+                      </Typography>
+                    </Grid>
+                  </Grid>
+                </Paper>
+              </Box>
+
+              {/* Cohort & Geography Information */}
+              <Box>
+                <Typography variant="subtitle2" color="primary" sx={{ fontWeight: 800, mb: 1.5, textTransform: 'uppercase', letterSpacing: '0.8px', fontSize: '0.75rem' }}>
+                  Academic & Geography
+                </Typography>
+                <Paper variant="outlined" sx={{ p: 2, borderRadius: '12px', bgcolor: 'action.hover', border: '1px solid', borderColor: 'divider' }}>
+                  <Grid container spacing={2}>
+                    <Grid item xs={12} sm={6}>
+                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontWeight: 600 }}>
+                        Cohort / Program
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                        {selectedParticipant.cohort_name || 'N/A'} ({selectedParticipant.cohort_code || 'N/A'}) • <span style={{ textTransform: 'capitalize' }}>{selectedParticipant.program || 'N/A'}</span>
+                      </Typography>
+                    </Grid>
+
+                    <Grid item xs={12} sm={6}>
+                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontWeight: 600 }}>
+                        Regional Office
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                        {regionalOffices.find(ro => ro.id === selectedParticipant.regional_office)?.name || selectedParticipant.regional_office_details?.name || 'N/A'}
+                      </Typography>
+                    </Grid>
+                  </Grid>
+                </Paper>
+              </Box>
+
+              {/* Stage Progression Progress Bar */}
+              {(() => {
+                const completedStagesCount = ['basic', 'refresher_1', 'refresher_2', 'refresher_3', 'refresher_4'].filter(
+                  stageKey => selectedParticipant.attendance_by_stage?.[stageKey]?.status?.toLowerCase() === 'completed'
+                ).length;
+                return (
+                  <Box>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+                      <Typography variant="subtitle2" color="primary" sx={{ fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.8px', fontSize: '0.75rem' }}>
+                        Stage Progression ({completedStagesCount}/5 Completed)
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 800, color: 'primary.main' }}>
+                        {Math.round((completedStagesCount / 5) * 100)}%
+                      </Typography>
+                    </Box>
+                    <Box sx={{ width: '100%', height: 10, bgcolor: 'action.hover', borderRadius: 5, overflow: 'hidden', border: '1px solid', borderColor: 'divider' }}>
+                      <Box 
+                        sx={{ 
+                          width: `${(completedStagesCount / 5) * 100}%`, 
+                          height: '100%', 
+                          background: 'linear-gradient(90deg, #4f46e5 0%, #0d9488 100%)', 
+                          borderRadius: 5,
+                          transition: 'width 0.5s ease-out'
+                        }} 
+                      />
+                    </Box>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}>
+                      {['Basic', 'Ref 1', 'Ref 2', 'Ref 3', 'Ref 4'].map((lbl, idx) => {
+                        const stageKeys = ['basic', 'refresher_1', 'refresher_2', 'refresher_3', 'refresher_4'];
+                        const stageStatus = selectedParticipant.attendance_by_stage?.[stageKeys[idx]]?.status?.toLowerCase() || 'pending';
+                        const isCompleted = stageStatus === 'completed';
+                        const isActive = stageStatus === 'active';
+                        return (
+                          <Typography 
+                            key={lbl} 
+                            variant="caption" 
+                            sx={{ 
+                              fontWeight: isCompleted || isActive ? 800 : 500, 
+                              color: isCompleted ? 'success.main' : isActive ? 'primary.main' : 'text.disabled' 
+                            }}
+                          >
+                            {lbl}
+                          </Typography>
+                        );
+                      })}
+                    </Box>
+                  </Box>
+                );
+              })()}
+
+              {/* Attendance Breakdown */}
+              <Box>
+                <Typography variant="subtitle2" color="primary" sx={{ fontWeight: 800, mb: 1.5, textTransform: 'uppercase', letterSpacing: '0.8px', fontSize: '0.75rem' }}>
+                  Training Attendance Summary
+                </Typography>
+                
+                <Grid container spacing={2}>
+                  {['basic', 'refresher_1', 'refresher_2', 'refresher_3', 'refresher_4'].map((stageKey) => {
+                    const stageData = selectedParticipant.attendance_by_stage?.[stageKey] || {
+                      status: 'Pending',
+                      present: 0,
+                      absent: 0,
+                      late: 0,
+                      total: 0
+                    };
+                    
+                    let label = 'Basic';
+                    if (stageKey === 'refresher_1') label = 'Refresher 1';
+                    if (stageKey === 'refresher_2') label = 'Refresher 2';
+                    if (stageKey === 'refresher_3') label = 'Refresher 3';
+                    if (stageKey === 'refresher_4') label = 'Refresher 4';
+
+                    let statusColor = 'default';
+                    if (stageData.status.toLowerCase() === 'completed') statusColor = 'success';
+                    if (stageData.status.toLowerCase() === 'scheduled') statusColor = 'warning';
+
+                    return (
+                      <Grid item xs={12} sm={4} key={stageKey}>
+                        <Paper 
+                          variant="outlined" 
+                          sx={{ 
+                            p: 1.5, 
+                            borderRadius: '12px', 
+                            height: '100%', 
+                            display: 'flex', 
+                            flexDirection: 'column', 
+                            gap: 1,
+                            border: '1px solid',
+                            borderColor: 'divider',
+                            position: 'relative',
+                            overflow: 'hidden'
+                          }}
+                        >
+                          {/* Mini decorative accent border matching status */}
+                          <Box 
+                            sx={{ 
+                              position: 'absolute', 
+                              top: 0, 
+                              left: 0, 
+                              right: 0, 
+                              height: 4, 
+                              bgcolor: stageData.status.toLowerCase() === 'completed' ? 'success.main' : 
+                                       stageData.status.toLowerCase() === 'scheduled' ? 'warning.main' : 'text.disabled'
+                            }}
+                          />
+                          
+                          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.8rem' }}>
+                              {label}
+                            </Typography>
+                          </Box>
+                          
+                          <Box sx={{ mt: 'auto' }}>
+                            <Chip 
+                              label={stageData.status} 
+                              size="small" 
+                              color={statusColor}
+                              sx={{ fontSize: '0.6rem', fontWeight: 800, height: 16, mb: 1 }}
+                            />
+                            
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
+                              <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                                <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>Present:</Typography>
+                                <Typography variant="caption" sx={{ fontWeight: 700, color: 'success.main', fontSize: '0.7rem' }}>{stageData.present}d</Typography>
+                              </Box>
+                              <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                                <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>Absent:</Typography>
+                                <Typography variant="caption" sx={{ fontWeight: 700, color: 'error.main', fontSize: '0.7rem' }}>{stageData.absent}d</Typography>
+                              </Box>
+                              <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                                <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>Late:</Typography>
+                                <Typography variant="caption" sx={{ fontWeight: 700, color: 'warning.main', fontSize: '0.7rem' }}>{stageData.late}d</Typography>
+                              </Box>
+                            </Box>
+                          </Box>
+                        </Paper>
+                      </Grid>
+                    );
+                  })}
+                </Grid>
+              </Box>
+            </DialogContent>
+
+            <DialogActions sx={{ p: 2.5, pt: 1.5, borderTop: '1px solid', borderColor: 'divider' }}>
+              <Button onClick={() => setViewOpen(false)} variant="contained" sx={{ borderRadius: 2, px: 3 }}>
+                Close
+              </Button>
+            </DialogActions>
+          </>
+        )}
+      </Dialog>
+
       {/* --- DELETE PARTICIPANT DIALOG --- */}
       <Dialog open={deleteOpen} onClose={() => setDeleteOpen(false)} maxWidth="xs" fullWidth>
         <DialogTitle sx={{ fontWeight: 800 }}>Delete Trainee Enrollment</DialogTitle>
@@ -3040,7 +3587,12 @@ const BatchDetail = () => {
             
             <Stack spacing={3}>
               <Typography variant="body2" color="text.secondary">
-                Provide format, start date, and end date for <strong>{scheduleForm.stage_type === 'refresher_1' ? 'Refresher 1' : 'Refresher 2'}</strong>.
+                Provide format, start date, and end date for <strong>{
+                  scheduleForm.stage_type === 'refresher_1' ? 'Refresher 1' : 
+                  scheduleForm.stage_type === 'refresher_2' ? 'Refresher 2' :
+                  scheduleForm.stage_type === 'refresher_3' ? 'Refresher 3' :
+                  scheduleForm.stage_type === 'refresher_4' ? 'Refresher 4' : 'Refresher Stage'
+                }</strong>.
               </Typography>
               
               <FormControl fullWidth size="small" required>
@@ -3089,7 +3641,11 @@ const BatchDetail = () => {
               sx={{
                 background: scheduleForm.stage_type === 'refresher_1' 
                   ? 'linear-gradient(135deg, #ec4899 0%, #db2777 100%)' 
-                  : 'linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)',
+                  : scheduleForm.stage_type === 'refresher_2'
+                  ? 'linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)'
+                  : scheduleForm.stage_type === 'refresher_3'
+                  ? 'linear-gradient(135deg, #0d9488 0%, #14b8a6 100%)'
+                  : 'linear-gradient(135deg, #d97706 0%, #b45309 100%)',
                 fontWeight: 700,
                 color: '#fff'
               }}

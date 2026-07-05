@@ -42,7 +42,7 @@ class BatchStageTestCase(APITestCase):
         self.batch = Batch.objects.create(
             program="dabi",
             location="Dhaka",
-            start_date=datetime.date(2026, 6, 1),
+            start_date=datetime.date(2027, 6, 1),
             cohort=self.cohort
         )
         # Assign trainer to batch

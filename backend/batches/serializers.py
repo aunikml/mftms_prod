@@ -20,9 +20,26 @@ class BatchStageSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'batch', 'stage_type', 'stage_type_display', 
             'format', 'format_display', 'start_date', 'end_date', 
-            'status', 'status_display'
+            'status', 'status_display', 'is_status_overridden'
         ]
         read_only_fields = ['id', 'stage_type_display', 'status_display', 'format_display']
+
+    def to_representation(self, instance):
+        ret = super().to_representation(instance)
+        ret['status'] = instance.calculated_status
+        choices = dict(BatchStage.StatusChoices.choices)
+        ret['status_display'] = choices.get(instance.calculated_status, instance.calculated_status)
+        return ret
+
+    def create(self, validated_data):
+        if 'status' in validated_data:
+            validated_data['is_status_overridden'] = True
+        return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        if 'status' in validated_data:
+            instance.is_status_overridden = True
+        return super().update(instance, validated_data)
 
     def validate(self, attrs):
         # 1. Resolve values, incorporating existing instance values for updates
@@ -44,7 +61,12 @@ class BatchStageSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({"end_date": "End date cannot be before start date."})
 
         # 4. Required fields check for scheduled stages
-        if status == BatchStage.StatusChoices.SCHEDULED and stage_type in [BatchStage.StageType.REFRESHER_1, BatchStage.StageType.REFRESHER_2]:
+        if status == BatchStage.StatusChoices.SCHEDULED and stage_type in [
+            BatchStage.StageType.REFRESHER_1, 
+            BatchStage.StageType.REFRESHER_2,
+            BatchStage.StageType.REFRESHER_3,
+            BatchStage.StageType.REFRESHER_4
+        ]:
             format_val = attrs.get('format') or (self.instance.format if self.instance else None)
             if not start_date or not end_date or not format_val:
                 raise serializers.ValidationError({
@@ -76,6 +98,7 @@ class BatchSerializer(serializers.ModelSerializer):
             'division_details', 
             'location', 
             'start_date', 
+            'end_date',
             'cohort', 
             'cohort_details', 
             'participant_count', 
@@ -90,6 +113,24 @@ class BatchSerializer(serializers.ModelSerializer):
             'trainers': {'write_only': True, 'required': False},
             'batch_name': {'required': False, 'allow_blank': True}
         }
+
+    def validate(self, attrs):
+        request = self.context.get('request')
+        if request and request.user and request.user.is_authenticated:
+            from users.models import UserRole
+            if request.user.role in [UserRole.TRAINER, UserRole.MASTER_TRAINER]:
+                # Trainers can only update 'status'
+                allowed_keys = {'status'}
+                input_keys = set(attrs.keys())
+                if not input_keys.issubset(allowed_keys):
+                    raise serializers.ValidationError("Trainers are only permitted to update the batch status.")
+        return attrs
+
+    def create(self, validated_data):
+        return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        return super().update(instance, validated_data)
 
 
 
@@ -120,6 +161,8 @@ class ParticipantSerializer(serializers.ModelSerializer):
             'basic': {'present': 0, 'absent': 0, 'late': 0, 'total': 0},
             'refresher_1': {'present': 0, 'absent': 0, 'late': 0, 'total': 0},
             'refresher_2': {'present': 0, 'absent': 0, 'late': 0, 'total': 0},
+            'refresher_3': {'present': 0, 'absent': 0, 'late': 0, 'total': 0},
+            'refresher_4': {'present': 0, 'absent': 0, 'late': 0, 'total': 0},
         }
         
         attendance_records = obj.attendance_records.select_related('stage').all()

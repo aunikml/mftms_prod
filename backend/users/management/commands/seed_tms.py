@@ -56,6 +56,12 @@ class Command(BaseCommand):
                 'first_name': 'Ray',
                 'last_name': 'Manager',
                 'role': UserRole.REGIONAL_MANAGER
+            },
+            {
+                'email': 'opmanager@tms.com',
+                'first_name': 'Owen',
+                'last_name': 'Operational',
+                'role': UserRole.OPERATIONAL_MANAGER
             }
         ]
 

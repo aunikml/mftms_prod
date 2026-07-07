@@ -533,9 +533,11 @@ const LogisticsManagement = () => {
           </Typography>
         </Box>
         <Stack direction="row" spacing={1.5}>
-          <IconButton onClick={fetchData} disabled={loading} color="primary" sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
-            <Refresh />
-          </IconButton>
+          <Tooltip title="Refresh Logistics Data" arrow>
+            <IconButton onClick={fetchData} disabled={loading} color="primary" sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
+              <Refresh />
+            </IconButton>
+          </Tooltip>
           <Button
             variant="contained"
             startIcon={<Add />}
@@ -638,12 +640,16 @@ const LogisticsManagement = () => {
                               ${parseFloat(item.unit_cost || 0).toFixed(2)}
                             </TableCell>
                             <TableCell align="right" sx={{ pr: 2 }}>
-                              <IconButton size="small" onClick={() => handleOpenEdit(item, 'item')} color="primary">
-                                <Edit fontSize="small" />
-                              </IconButton>
-                              <IconButton size="small" onClick={() => handleOpenDelete(item.id, item.name, 'item')} color="error">
-                                <Delete fontSize="small" />
-                              </IconButton>
+                              <Tooltip title="Edit Stationary Item" arrow>
+                                <IconButton size="small" onClick={() => handleOpenEdit(item, 'item')} color="primary">
+                                  <Edit fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                              <Tooltip title="Delete Stationary Item" arrow>
+                                <IconButton size="small" onClick={() => handleOpenDelete(item.id, item.name, 'item')} color="error">
+                                  <Delete fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
                             </TableCell>
                           </TableRow>
                         ))}
@@ -690,12 +696,16 @@ const LogisticsManagement = () => {
                               ${parseFloat(item.unit_cost || 0).toFixed(2)}
                             </TableCell>
                             <TableCell align="right" sx={{ pr: 2 }}>
-                              <IconButton size="small" onClick={() => handleOpenEdit(item, 'item')} color="primary">
-                                <Edit fontSize="small" />
-                              </IconButton>
-                              <IconButton size="small" onClick={() => handleOpenDelete(item.id, item.name, 'item')} color="error">
-                                <Delete fontSize="small" />
-                              </IconButton>
+                              <Tooltip title="Edit IT Item" arrow>
+                                <IconButton size="small" onClick={() => handleOpenEdit(item, 'item')} color="primary">
+                                  <Edit fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                              <Tooltip title="Delete IT Item" arrow>
+                                <IconButton size="small" onClick={() => handleOpenDelete(item.id, item.name, 'item')} color="error">
+                                  <Delete fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
                             </TableCell>
                           </TableRow>
                         ))}
@@ -776,12 +786,16 @@ const LogisticsManagement = () => {
                               </Stack>
                             </TableCell>
                             <TableCell align="right" sx={{ pr: 2 }}>
-                              <IconButton size="small" onClick={() => handleOpenEdit(acc, 'accommodation')} color="primary">
-                                <Edit fontSize="small" />
-                              </IconButton>
-                              <IconButton size="small" onClick={() => handleOpenDelete(acc.id, acc.name, 'accommodation')} color="error">
-                                <Delete fontSize="small" />
-                              </IconButton>
+                              <Tooltip title="Edit Accommodation" arrow>
+                                <IconButton size="small" onClick={() => handleOpenEdit(acc, 'accommodation')} color="primary">
+                                  <Edit fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                              <Tooltip title="Delete Accommodation" arrow>
+                                <IconButton size="small" onClick={() => handleOpenDelete(acc.id, acc.name, 'accommodation')} color="error">
+                                  <Delete fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
                             </TableCell>
                           </TableRow>
                         ))}
@@ -835,12 +849,16 @@ const LogisticsManagement = () => {
                               ${parseFloat(trans.unit_cost || 0).toFixed(2)}
                             </TableCell>
                             <TableCell align="right" sx={{ pr: 2 }}>
-                              <IconButton size="small" onClick={() => handleOpenEdit(trans, 'transport')} color="primary">
-                                <Edit fontSize="small" />
-                              </IconButton>
-                              <IconButton size="small" onClick={() => handleOpenDelete(trans.id, trans.name, 'transport')} color="error">
-                                <Delete fontSize="small" />
-                              </IconButton>
+                              <Tooltip title="Edit Transport" arrow>
+                                <IconButton size="small" onClick={() => handleOpenEdit(trans, 'transport')} color="primary">
+                                  <Edit fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                              <Tooltip title="Delete Transport" arrow>
+                                <IconButton size="small" onClick={() => handleOpenDelete(trans.id, trans.name, 'transport')} color="error">
+                                  <Delete fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
                             </TableCell>
                           </TableRow>
                         ))}

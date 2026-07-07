@@ -947,9 +947,11 @@ const BatchDetail = () => {
 
       {/* Header Panel */}
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 4 }}>
-        <IconButton onClick={() => navigate('/trainees')} color="primary" sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
-          <ArrowBack />
-        </IconButton>
+        <Tooltip title="Back to Batches" arrow>
+          <IconButton onClick={() => navigate('/trainees')} color="primary" sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
+            <ArrowBack />
+          </IconButton>
+        </Tooltip>
         <Box sx={{ flexGrow: 1 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
             <Typography variant="h4" sx={{ fontWeight: 800, letterSpacing: '-0.5px' }}>
@@ -1038,9 +1040,11 @@ const BatchDetail = () => {
                   />
                 </Grid>
                 <Grid item xs={12} md={7} sx={{ display: 'flex', gap: 1.5, justifyContent: { md: 'flex-end' } }}>
-                  <IconButton onClick={fetchBatchAndParticipants} disabled={loading} color="primary" sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
-                    <Refresh />
-                  </IconButton>
+                  <Tooltip title="Refresh Batch Details" arrow>
+                    <IconButton onClick={fetchBatchAndParticipants} disabled={loading} color="primary" sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
+                      <Refresh />
+                    </IconButton>
+                  </Tooltip>
                   {canManageBatch && (
                     <>
                       <Button
@@ -1148,12 +1152,16 @@ const BatchDetail = () => {
                           </TableCell>
                           {canManageBatch && (
                             <TableCell align="right">
-                              <IconButton size="small" onClick={() => handleEditOpen(p)} color="primary" sx={{ mr: 1 }}>
-                                <Edit fontSize="small" />
-                              </IconButton>
-                              <IconButton size="small" onClick={() => handleDeleteOpen(p)} color="error">
-                                <Delete fontSize="small" />
-                              </IconButton>
+                              <Tooltip title="Edit Participant" arrow>
+                                <IconButton size="small" onClick={() => handleEditOpen(p)} color="primary" sx={{ mr: 1 }}>
+                                  <Edit fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                              <Tooltip title="Remove Participant" arrow>
+                                <IconButton size="small" onClick={() => handleDeleteOpen(p)} color="error">
+                                  <Delete fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
                             </TableCell>
                           )}
                         </TableRow>
@@ -1341,14 +1349,16 @@ const BatchDetail = () => {
                           )}
                         </Box>
                       </Box>
-                      <IconButton
-                        size="small"
-                        color="error"
-                        onClick={() => handleRemoveTrainerOpen(trainer)}
-                        sx={{ position: 'absolute', top: 12, right: 12 }}
-                      >
-                        <Delete fontSize="small" />
-                      </IconButton>
+                      <Tooltip title="Remove Trainer" arrow>
+                        <IconButton
+                          size="small"
+                          color="error"
+                          onClick={() => handleRemoveTrainerOpen(trainer)}
+                          sx={{ position: 'absolute', top: 12, right: 12 }}
+                        >
+                          <Delete fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
                     </CardContent>
                   </Card>
                 </Grid>
@@ -2818,9 +2828,11 @@ const BatchDetail = () => {
                           />
                         </Grid>
                         <Grid item xs={2} align="center">
-                          <IconButton size="small" color="error" onClick={() => handleRemoveFormRow('stationary', idx)}>
-                            <Delete fontSize="small" />
-                          </IconButton>
+                          <Tooltip title="Remove Item Row" arrow>
+                            <IconButton size="small" color="error" onClick={() => handleRemoveFormRow('stationary', idx)}>
+                              <Delete fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
                         </Grid>
                       </Grid>
                     ))}
@@ -2876,9 +2888,11 @@ const BatchDetail = () => {
                           />
                         </Grid>
                         <Grid item xs={2} align="center">
-                          <IconButton size="small" color="error" onClick={() => handleRemoveFormRow('it', idx)}>
-                            <Delete fontSize="small" />
-                          </IconButton>
+                          <Tooltip title="Remove Item Row" arrow>
+                            <IconButton size="small" color="error" onClick={() => handleRemoveFormRow('it', idx)}>
+                              <Delete fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
                         </Grid>
                       </Grid>
                     ))}
@@ -3104,12 +3118,14 @@ const BatchDetail = () => {
                 position: 'relative'
               }}
             >
-              <IconButton 
-                onClick={() => setViewOpen(false)}
-                sx={{ position: 'absolute', top: 16, right: 16, color: '#fff' }}
-              >
-                <Cancel />
-              </IconButton>
+              <Tooltip title="Close Profile" arrow>
+                <IconButton 
+                  onClick={() => setViewOpen(false)}
+                  sx={{ position: 'absolute', top: 16, right: 16, color: '#fff' }}
+                >
+                  <Cancel />
+                </IconButton>
+              </Tooltip>
               
               <Typography variant="h5" sx={{ fontWeight: 800, letterSpacing: '-0.5px', mb: 0.5 }}>
                 Trainee Profile

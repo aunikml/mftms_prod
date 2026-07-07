@@ -25,6 +25,7 @@ import {
   MenuItem,
   Alert,
   IconButton,
+  Tooltip,
   CircularProgress,
   Grid,
   Breadcrumbs,
@@ -274,9 +275,11 @@ const RegionalOfficeManagement = () => {
               />
             </Grid>
             <Grid item xs={12} md={3} sx={{ display: 'flex', gap: 1.5, justifyContent: { md: 'flex-end' } }}>
-              <IconButton onClick={fetchData} disabled={loading} color="primary" sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
-                <Refresh />
-              </IconButton>
+              <Tooltip title="Refresh Divisions" arrow>
+                <IconButton onClick={fetchData} disabled={loading} color="primary" sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
+                  <Refresh />
+                </IconButton>
+              </Tooltip>
               {searchName && (
                 <Button 
                   variant="text" 
@@ -347,21 +350,26 @@ const RegionalOfficeManagement = () => {
                         </Box>
                       </TableCell>
                       <TableCell align="right">
-                        <IconButton 
-                          size="small" 
-                          onClick={() => navigate(`/divisions/${div.id}`)} 
-                          color="info" 
-                          sx={{ mr: 1 }}
-                          title="View Details"
-                        >
-                          <Visibility fontSize="small" />
-                        </IconButton>
-                        <IconButton size="small" onClick={() => handleEditDivOpen(div)} color="primary" sx={{ mr: 1 }}>
-                          <Edit fontSize="small" />
-                        </IconButton>
-                        <IconButton size="small" onClick={() => handleDeleteDivOpen(div)} color="error">
-                          <Delete fontSize="small" />
-                        </IconButton>
+                        <Tooltip title="View Division Details" arrow>
+                          <IconButton 
+                            size="small" 
+                            onClick={() => navigate(`/divisions/${div.id}`)} 
+                            color="info" 
+                            sx={{ mr: 1 }}
+                          >
+                            <Visibility fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title="Edit Division" arrow>
+                          <IconButton size="small" onClick={() => handleEditDivOpen(div)} color="primary" sx={{ mr: 1 }}>
+                            <Edit fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title="Delete Division" arrow>
+                          <IconButton size="small" onClick={() => handleDeleteDivOpen(div)} color="error">
+                            <Delete fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
                       </TableCell>
                     </TableRow>
                   ))

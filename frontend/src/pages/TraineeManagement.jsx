@@ -363,9 +363,11 @@ const TraineeManagement = () => {
           </Typography>
         </Box>
         <Box>
-          <IconButton onClick={fetchData} disabled={loading} color="primary" sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
-            <Refresh />
-          </IconButton>
+          <Tooltip title="Refresh Batch List" arrow>
+            <IconButton onClick={fetchData} disabled={loading} color="primary" sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
+              <Refresh />
+            </IconButton>
+          </Tooltip>
         </Box>
       </Box>
 
@@ -527,80 +529,130 @@ const TraineeManagement = () => {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardContent sx={{ p: 0 }}>
-              <TableContainer component={Paper} elevation={0} sx={{ border: 'none' }}>
-                <Table>
-                  <TableHead sx={{ bgcolor: (theme) => theme.palette.mode === 'light' ? '#f8fafc' : '#1e293b' }}>
-                    <TableRow>
-                      <TableCell sx={{ fontWeight: 700 }}>Batch Name</TableCell>
-                      <TableCell sx={{ fontWeight: 700 }}>Division</TableCell>
-                      <TableCell sx={{ fontWeight: 700 }}>Training Location</TableCell>
-                      <TableCell sx={{ fontWeight: 700 }}>Start Date</TableCell>
-                      <TableCell sx={{ fontWeight: 700 }}>Cohort</TableCell>
-                      <TableCell sx={{ fontWeight: 700 }}>Stage Progression</TableCell>
-                      <TableCell sx={{ fontWeight: 700 }}>Participants</TableCell>
-                      <TableCell sx={{ fontWeight: 700 }} align="right">Actions</TableCell>
+          <TableContainer component={Card} sx={{ borderRadius: 2, border: '1px solid', borderColor: 'divider', boxShadow: 'none' }}>
+            <Table>
+              <TableHead sx={{ bgcolor: (theme) => theme.palette.mode === 'light' ? '#f8fafc' : '#1e293b' }}>
+                <TableRow>
+                  <TableCell sx={{ fontWeight: 700 }}>Batch Details</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>Venue & Division</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>Timeline</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>Stage Progression</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>Trainees</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }} align="right">Actions</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {(() => {
+                  const filtered = batches.filter((b) => {
+                    if (filterProgram !== 'All' && b.program !== filterProgram) return false;
+                    if (filterDivision !== 'All' && b.division != filterDivision) return false;
+                    if (filterCohort !== 'All' && b.cohort != filterCohort) return false;
+                    if (filterStage !== 'All' && getBatchActiveStage(b) !== filterStage) return false;
+                    if (filterStartDateFrom && b.start_date < filterStartDateFrom) return false;
+                    if (filterStartDateTo && b.start_date > filterStartDateTo) return false;
+                    return true;
+                  });
+
+                  if (filtered.length === 0) {
+                    return (
+                      <TableRow>
+                        <TableCell colSpan={6} align="center" sx={{ py: 6 }}>
+                          {batches.length === 0 ? (
+                            cohorts.length === 0 ? "Create a Cohort first to start creating Batches." : "No batches registered in the system."
+                          ) : (
+                            "No batches match the selected filters."
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  }
+
+                  return filtered.map((b) => (
+                    <TableRow key={b.id} hover>
+                      <TableCell>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                            <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary' }}>
+                              {b.batch_name}
+                            </Typography>
+                            <Chip 
+                              label={b.program === 'dabi' ? 'Dabi' : 'Progoti'} 
+                              size="small"
+                              sx={{ 
+                                fontWeight: 700, 
+                                fontSize: '0.65rem',
+                                height: 18,
+                                textTransform: 'capitalize',
+                                bgcolor: b.program === 'dabi' ? 'primary.main' + '15' : 'secondary.main' + '15',
+                                color: b.program === 'dabi' ? 'primary.main' : 'secondary.main',
+                                border: '1px solid',
+                                borderColor: b.program === 'dabi' ? 'primary.main' + '30' : 'secondary.main' + '30',
+                              }} 
+                            />
+                          </Box>
+                          <Typography variant="caption" color="text.secondary">
+                            {b.cohort_details?.name || b.cohort}
+                          </Typography>
+                        </Box>
+                      </TableCell>
+                      <TableCell>
+                        <Box sx={{ display: 'flex', flexDirection: 'column' }}>
+                          <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                            {b.location}
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary">
+                            {b.division_details?.name || 'No Division'}
+                          </Typography>
+                        </Box>
+                      </TableCell>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                        <Box sx={{ display: 'flex', flexDirection: 'column' }}>
+                          <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                            {b.start_date}
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary">
+                            to {b.end_date || b.start_date}
+                          </Typography>
+                        </Box>
+                      </TableCell>
+                      <TableCell>{renderMiniStepper(b)}</TableCell>
+                      <TableCell>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                            {b.participant_count}
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary">
+                            trainees
+                          </Typography>
+                        </Box>
+                      </TableCell>
+                      <TableCell align="right">
+                        <Tooltip title="View Batch Details" arrow>
+                          <IconButton size="small" onClick={() => navigate(`/batches/${b.id}`)} color="success" sx={{ mr: 1 }}>
+                            <Visibility fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                        {canManage && (
+                          <>
+                            <Tooltip title="Edit Batch" arrow>
+                              <IconButton size="small" onClick={() => handleBatchEditOpen(b)} color="primary" sx={{ mr: 1 }}>
+                                <Edit fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
+                            <Tooltip title="Delete Batch" arrow>
+                              <IconButton size="small" onClick={() => handleBatchDeleteOpen(b)} color="error">
+                                <Delete fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
+                          </>
+                        )}
+                      </TableCell>
                     </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {(() => {
-                      const filtered = batches.filter((b) => {
-                        if (filterProgram !== 'All' && b.program !== filterProgram) return false;
-                        if (filterDivision !== 'All' && b.division != filterDivision) return false;
-                        if (filterCohort !== 'All' && b.cohort != filterCohort) return false;
-                        if (filterStage !== 'All' && getBatchActiveStage(b) !== filterStage) return false;
-                        if (filterStartDateFrom && b.start_date < filterStartDateFrom) return false;
-                        if (filterStartDateTo && b.start_date > filterStartDateTo) return false;
-                        return true;
-                      });
-
-                      if (filtered.length === 0) {
-                        return (
-                          <TableRow>
-                            <TableCell colSpan={8} align="center" sx={{ py: 6 }}>
-                              {batches.length === 0 ? (
-                                cohorts.length === 0 ? "Create a Cohort first to start creating Batches." : "No batches registered in the system."
-                              ) : (
-                                "No batches match the selected filters."
-                              )}
-                            </TableCell>
-                          </TableRow>
-                        );
-                      }
-
-                      return filtered.map((b) => (
-                        <TableRow key={b.id} hover>
-                          <TableCell sx={{ fontWeight: 600 }}>{b.batch_name}</TableCell>
-                          <TableCell>{b.division_details?.name || 'No Division'}</TableCell>
-                          <TableCell>{b.location}</TableCell>
-                          <TableCell>{b.start_date}</TableCell>
-                          <TableCell>{b.cohort_details?.name || b.cohort}</TableCell>
-                          <TableCell>{renderMiniStepper(b)}</TableCell>
-                          <TableCell>{b.participant_count}</TableCell>
-                          <TableCell align="right">
-                            <IconButton size="small" onClick={() => navigate(`/batches/${b.id}`)} color="success" sx={{ mr: 1 }}>
-                              <Visibility fontSize="small" />
-                            </IconButton>
-                            {canManage && (
-                              <>
-                                <IconButton size="small" onClick={() => handleBatchEditOpen(b)} color="primary" sx={{ mr: 1 }}>
-                                  <Edit fontSize="small" />
-                                </IconButton>
-                                <IconButton size="small" onClick={() => handleBatchDeleteOpen(b)} color="error">
-                                  <Delete fontSize="small" />
-                                </IconButton>
-                              </>
-                            )}
-                          </TableCell>
-                        </TableRow>
-                      ));
-                    })()}
-                  </TableBody>
-                </Table>
-              </TableContainer>
-            </CardContent>
-          </Card>
+                  ));
+                })()}
+              </TableBody>
+            </Table>
+          </TableContainer>
         </>
       )}
 

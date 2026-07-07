@@ -255,9 +255,11 @@ const LogisticsRequests = () => {
             Process incoming resource requests for batches. Evaluate stock levels and recommendations before approval.
           </Typography>
         </Box>
-        <IconButton onClick={fetchRequests} disabled={loading} color="primary" sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
-          <Refresh />
-        </IconButton>
+        <Tooltip title="Refresh Requests" arrow>
+          <IconButton onClick={fetchRequests} disabled={loading} color="primary" sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
+            <Refresh />
+          </IconButton>
+        </Tooltip>
       </Box>
 
       {error && (

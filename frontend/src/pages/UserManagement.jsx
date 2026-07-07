@@ -24,6 +24,7 @@ import {
   MenuItem,
   Alert,
   IconButton,
+  Tooltip,
   CircularProgress,
   Grid
 } from '@mui/material';
@@ -297,9 +298,11 @@ const UserManagement = () => {
           </Typography>
         </Box>
         <Box sx={{ display: 'flex', gap: 1.5 }}>
-          <IconButton onClick={fetchUsers} disabled={loading} color="primary" sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
-            <Refresh />
-          </IconButton>
+          <Tooltip title="Refresh User List" arrow>
+            <IconButton onClick={fetchUsers} disabled={loading} color="primary" sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
+              <Refresh />
+            </IconButton>
+          </Tooltip>
           <Button
             variant="outlined"
             startIcon={<CloudUpload />}
@@ -378,12 +381,16 @@ const UserManagement = () => {
                           )}
                         </TableCell>
                         <TableCell align="right">
-                          <IconButton size="small" onClick={() => handleEditOpen(u)} color="primary" sx={{ mr: 1 }}>
-                            <Edit fontSize="small" />
-                          </IconButton>
-                          <IconButton size="small" onClick={() => handleDeleteOpen(u)} color="error">
-                            <Delete fontSize="small" />
-                          </IconButton>
+                          <Tooltip title="Edit User" arrow>
+                            <IconButton size="small" onClick={() => handleEditOpen(u)} color="primary" sx={{ mr: 1 }}>
+                              <Edit fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                          <Tooltip title="Delete User" arrow>
+                            <IconButton size="small" onClick={() => handleDeleteOpen(u)} color="error">
+                              <Delete fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
                         </TableCell>
                       </TableRow>
                     ))

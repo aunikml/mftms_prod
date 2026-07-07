@@ -25,7 +25,7 @@ SECRET_KEY = 'django-insecure-t1g4d_q=e@v8$x^$otplx9#=&)x6e)25h(ld9wi#sr(nr0yxv0
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['115.127.4.5', 'localhost', '127.0.0.1']
 
 
 # Application definition
@@ -88,8 +88,12 @@ WSGI_APPLICATION = 'tms_backend.wsgi.application'
 
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': 'tms',
+        'USER': 'tms_user',
+        'PASSWORD': 'tms_pass_123',
+        'HOST': 'localhost',
+        'PORT': '5432',
     }
 }
 
@@ -168,6 +172,9 @@ SIMPLE_JWT = {
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
+    "http://115.127.4.5:5173",
+    "http://115.127.4.5",
+    "http://115.127.4.5:80",
 ]
 CORS_ALLOW_CREDENTIALS = True
 

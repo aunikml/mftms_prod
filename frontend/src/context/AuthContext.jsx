@@ -3,7 +3,7 @@ import axios from 'axios';
 
 const AuthContext = createContext(null);
 
-export const API_URL = 'http://localhost:8000/api/';
+export const API_URL = 'http://115.127.4.5:8000/api/';
 
 // Axios instances
 export const api = axios.create({

@@ -1274,7 +1274,7 @@ const Dashboard = () => {
       {activeDashboardTab === 0 && (
         <Box>
           {/* Search and Filters Header */}
-          <Box sx={{ mb: 3, display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center' }}>
+          <Box sx={{ mb: 3, display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center', bgcolor: 'background.paper', p: 2, borderRadius: 3, boxShadow: (theme) => theme.palette.mode === 'dark' ? '0 4px 20px rgba(0,0,0,0.4)' : '0 4px 20px rgba(0,0,0,0.05)', border: '1px solid', borderColor: 'divider' }}>
             <TextField
               label="Search Batches or Trainers"
               variant="outlined"
@@ -1320,8 +1320,8 @@ const Dashboard = () => {
 
           <Box sx={{ display: 'flex', gap: 3, flexWrap: { xs: 'wrap', md: 'nowrap' } }}>
             {/* Map View of All Batches */}
-            <Card sx={{ p: 0.5, height: 600, flexGrow: 1, display: 'flex', flexDirection: 'column', borderRadius: 3 }}>
-              <CardContent sx={{ display: 'flex', flexDirection: 'column', height: '100%', flexGrow: 1 }}>
+            <Card sx={{ height: 600, flexGrow: 1, display: 'flex', flexDirection: 'column', borderRadius: 3 }}>
+              <CardContent sx={{ display: 'flex', flexDirection: 'column', height: '100%', flexGrow: 1, p: 2 }}>
                 <Typography variant="h6" gutterBottom sx={{ fontWeight: 800, display: 'flex', alignItems: 'center', gap: 1 }}>
                   <MapOutlined color="primary" /> Overview Map
                 </Typography>
@@ -1500,12 +1500,12 @@ const Dashboard = () => {
             </Card>
 
             {/* Synced Interactive Sidebar */}
-            <Card sx={{ p: 0.5, height: 600, width: { xs: '100%', md: 380 }, flexShrink: 0, display: 'flex', flexDirection: 'column', borderRadius: 3 }}>
+            <Card sx={{ height: 600, width: { xs: '100%', md: 320 }, flexShrink: 0, display: 'flex', flexDirection: 'column', borderRadius: 3 }}>
               <CardContent sx={{ display: 'flex', flexDirection: 'column', height: '100%', flexGrow: 1, p: 2 }}>
                 <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 2 }}>
                   <Tabs value={sidebarTab} onChange={(e, val) => setSidebarTab(val)} variant="fullWidth">
-                    <Tab label="Batches" sx={{ fontWeight: 700, fontSize: '0.85rem' }} />
-                    <Tab label="Division Stats" sx={{ fontWeight: 700, fontSize: '0.85rem' }} />
+                    <Tab label="Batches" sx={{ fontWeight: 700, fontSize: '0.8rem' }} />
+                    <Tab label="Division Stats" sx={{ fontWeight: 700, fontSize: '0.8rem' }} />
                   </Tabs>
                 </Box>
                 
@@ -1545,7 +1545,7 @@ const Dashboard = () => {
                         }}
                         onClick={() => handleBatchSelect(batch)}
                       >
-                        <CardContent sx={{ p: '12px !important' }}>
+                        <CardContent sx={{ pb: '24px !important', pt: '16px !important', px: '16px !important' }}>
                           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 0.5 }}>
                             <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'primary.main' }}>
                               {batch.batch_name}
@@ -1566,7 +1566,7 @@ const Dashboard = () => {
                               }} 
                             />
                           </Box>
-                          <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
+                          <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1.5 }}>
                             {batch.location.replace(/ > /g, ' • ')}
                           </Typography>
                           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -1576,8 +1576,8 @@ const Dashboard = () => {
                             <Typography 
                               variant="caption" 
                               sx={{ 
-                                px: 1, 
-                                py: 0.25, 
+                                px: 1.5, 
+                                py: 0.5, 
                                 borderRadius: 1, 
                                 bgcolor: 'primary.light', 
                                 color: 'primary.dark',
@@ -1638,7 +1638,7 @@ const Dashboard = () => {
                               }
                             }}
                           >
-                            <CardContent sx={{ p: '12px !important' }}>
+                            <CardContent sx={{ pb: '24px !important', pt: '16px !important', px: '16px !important' }}>
                               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                 <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
                                   {item.division} Division
@@ -1735,8 +1735,8 @@ const Dashboard = () => {
 
           <Box sx={{ display: 'flex', gap: 3, flexWrap: { xs: 'wrap', md: 'nowrap' } }}>
             {/* Map View of All Regional Offices */}
-            <Card sx={{ p: 0.5, height: 600, flexGrow: 1, display: 'flex', flexDirection: 'column', borderRadius: 3 }}>
-              <CardContent sx={{ display: 'flex', flexDirection: 'column', height: '100%', flexGrow: 1 }}>
+            <Card sx={{ height: 600, flexGrow: 1, display: 'flex', flexDirection: 'column', borderRadius: 3 }}>
+              <CardContent sx={{ display: 'flex', flexDirection: 'column', height: '100%', flexGrow: 1, p: 2 }}>
                 <Typography variant="h6" gutterBottom sx={{ fontWeight: 800, display: 'flex', alignItems: 'center', gap: 1 }}>
                   <MapOutlined color="primary" /> Divisional Overview Map
                 </Typography>
@@ -1878,7 +1878,7 @@ const Dashboard = () => {
             </Card>
 
             {/* List Sidebar for Divisions */}
-            <Card sx={{ p: 0.5, height: 600, width: { xs: '100%', md: 380 }, flexShrink: 0, display: 'flex', flexDirection: 'column', borderRadius: 3 }}>
+            <Card sx={{ height: 600, width: { xs: '100%', md: 320 }, flexShrink: 0, display: 'flex', flexDirection: 'column', borderRadius: 3 }}>
               <CardContent sx={{ display: 'flex', flexDirection: 'column', height: '100%', flexGrow: 1, p: 2 }}>
                 <Typography variant="subtitle1" sx={{ fontWeight: 800, mb: 1 }}>
                   Divisions Overview List
@@ -1926,15 +1926,15 @@ const Dashboard = () => {
                             }
                           }}
                         >
-                          <CardContent sx={{ p: '12px !important' }}>
+                          <CardContent sx={{ pb: '32px !important', pt: '16px !important', px: '16px !important' }}>
                             <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'primary.main' }}>
                               {div.name}
                             </Typography>
-                            <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
+                            <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1.5 }}>
                               Contains {div.officeCount} Regional Offices
                             </Typography>
-                            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                              <Typography variant="caption" sx={{ fontWeight: 700, px: 1, py: 0.25, borderRadius: 1, bgcolor: 'primary.light', color: 'primary.dark' }}>
+                            <Box>
+                              <Typography variant="caption" sx={{ fontWeight: 700, px: 1.5, py: 0.5, borderRadius: 1, bgcolor: 'primary.light', color: 'primary.dark' }}>
                                 {div.traineeCount} Trainees
                               </Typography>
                             </Box>

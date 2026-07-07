@@ -22,7 +22,8 @@ import {
   FormGroup,
   Avatar,
   Popover,
-  IconButton
+  IconButton,
+  Tooltip
 } from '@mui/material';
 import {
   Search,
@@ -502,12 +503,16 @@ const Calendar = () => {
                   {moment(date).format('MMMM YYYY')}
                 </Typography>
                 <Box>
-                  <IconButton size="small" onClick={handlePrevMonth} sx={{ p: 0.5 }}>
-                    <ChevronLeft fontSize="small" />
-                  </IconButton>
-                  <IconButton size="small" onClick={handleNextMonth} sx={{ p: 0.5 }}>
-                    <ChevronRight fontSize="small" />
-                  </IconButton>
+                  <Tooltip title="Previous Month" arrow>
+                    <IconButton size="small" onClick={handlePrevMonth} sx={{ p: 0.5 }}>
+                      <ChevronLeft fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
+                  <Tooltip title="Next Month" arrow>
+                    <IconButton size="small" onClick={handleNextMonth} sx={{ p: 0.5 }}>
+                      <ChevronRight fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
                 </Box>
               </Box>
 

@@ -25,6 +25,7 @@ import {
   MenuItem,
   Alert,
   IconButton,
+  Tooltip,
   CircularProgress,
   Grid,
   Breadcrumbs,
@@ -257,9 +258,11 @@ const DivisionDetail = () => {
           </Box>
         </Box>
         <Box sx={{ display: 'flex', gap: 1.5 }}>
-          <IconButton onClick={fetchData} disabled={loading} color="primary" sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
-            <Refresh />
-          </IconButton>
+          <Tooltip title="Refresh Data" arrow>
+            <IconButton onClick={fetchData} disabled={loading} color="primary" sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
+              <Refresh />
+            </IconButton>
+          </Tooltip>
           <Button
             variant="contained"
             startIcon={<Add />}
@@ -376,20 +379,26 @@ const DivisionDetail = () => {
                         </Box>
                       </TableCell>
                       <TableCell align="right">
-                        <IconButton 
-                          size="small" 
-                          onClick={() => navigate(`/rm-dashboard?office_id=${office.id}`)} 
-                          color="info" 
-                          sx={{ mr: 1 }}
-                        >
-                          <Visibility fontSize="small" />
-                        </IconButton>
-                        <IconButton size="small" onClick={() => handleEditOpen(office)} color="primary" sx={{ mr: 1 }}>
-                          <Edit fontSize="small" />
-                        </IconButton>
-                        <IconButton size="small" onClick={() => handleDeleteOpen(office)} color="error">
-                          <Delete fontSize="small" />
-                        </IconButton>
+                        <Tooltip title="View RM Dashboard" arrow>
+                          <IconButton 
+                            size="small" 
+                            onClick={() => navigate(`/rm-dashboard?office_id=${office.id}`)} 
+                            color="info" 
+                            sx={{ mr: 1 }}
+                          >
+                            <Visibility fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title="Edit Regional Office" arrow>
+                          <IconButton size="small" onClick={() => handleEditOpen(office)} color="primary" sx={{ mr: 1 }}>
+                            <Edit fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title="Delete Regional Office" arrow>
+                          <IconButton size="small" onClick={() => handleDeleteOpen(office)} color="error">
+                            <Delete fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
                       </TableCell>
                     </TableRow>
                   ))

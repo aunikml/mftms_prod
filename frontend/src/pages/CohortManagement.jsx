@@ -13,6 +13,7 @@ import {
   TableRow,
   Paper,
   IconButton,
+  Tooltip,
   Dialog,
   DialogTitle,
   DialogContent,
@@ -148,9 +149,11 @@ const CohortManagement = () => {
           </Typography>
         </Box>
         <Box>
-          <IconButton onClick={fetchCohortData} disabled={loading} color="primary" sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
-            <Refresh />
-          </IconButton>
+          <Tooltip title="Refresh Cohort List" arrow>
+            <IconButton onClick={fetchCohortData} disabled={loading} color="primary" sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
+              <Refresh />
+            </IconButton>
+          </Tooltip>
         </Box>
       </Box>
 
@@ -203,12 +206,16 @@ const CohortManagement = () => {
                         <TableCell>{c.name}</TableCell>
                         <TableCell>{c.description || '-'}</TableCell>
                         <TableCell align="right">
-                          <IconButton size="small" onClick={() => handleCohortEditOpen(c)} color="primary" sx={{ mr: 1 }}>
-                            <Edit fontSize="small" />
-                          </IconButton>
-                          <IconButton size="small" onClick={() => handleCohortDeleteOpen(c)} color="error">
-                            <Delete fontSize="small" />
-                          </IconButton>
+                          <Tooltip title="Edit Cohort" arrow>
+                            <IconButton size="small" onClick={() => handleCohortEditOpen(c)} color="primary" sx={{ mr: 1 }}>
+                              <Edit fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                          <Tooltip title="Delete Cohort" arrow>
+                            <IconButton size="small" onClick={() => handleCohortDeleteOpen(c)} color="error">
+                              <Delete fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
                         </TableCell>
                       </TableRow>
                     ))

@@ -47,29 +47,44 @@ const getDesignTokens = (mode) => ({
           },
         }),
   },
+  spacing: 7.2,
   typography: {
     fontFamily: '"Outfit", "Inter", "Roboto", "Helvetica", "Arial", sans-serif',
+    fontSize: 13,
     h1: {
       fontWeight: 800,
+      fontSize: '2.25rem',
     },
     h2: {
       fontWeight: 700,
+      fontSize: '1.85rem',
     },
     h3: {
       fontWeight: 700,
+      fontSize: '1.5rem',
     },
     h4: {
       fontWeight: 600,
+      fontSize: '1.25rem',
     },
     h5: {
       fontWeight: 600,
+      fontSize: '1.05rem',
     },
     h6: {
       fontWeight: 600,
+      fontSize: '0.875rem',
+    },
+    body1: {
+      fontSize: '0.9rem',
+    },
+    body2: {
+      fontSize: '0.8rem',
     },
     button: {
       textTransform: 'none',
       fontWeight: 600,
+      fontSize: '0.825rem',
     },
   },
   components: {
@@ -77,13 +92,60 @@ const getDesignTokens = (mode) => ({
       styleOverrides: {
         root: {
           borderRadius: 8,
-          padding: '8px 16px',
+          padding: '6px 14px',
           transition: 'all 0.2s ease-in-out',
           boxShadow: 'none',
           '&:hover': {
             boxShadow: '0px 4px 12px rgba(99, 102, 241, 0.15)',
           },
         },
+      },
+    },
+    MuiIconButton: {
+      styleOverrides: {
+        root: ({ ownerState }) => ({
+          borderRadius: 8,
+          padding: 6,
+          transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+          '&:hover': {
+            transform: 'translateY(-1px)',
+          },
+          '&:active': {
+            transform: 'translateY(0)',
+          },
+          ...(ownerState.color === 'primary' && {
+            backgroundColor: mode === 'light' ? 'rgba(79, 70, 229, 0.05)' : 'rgba(99, 102, 241, 0.08)',
+            color: mode === 'light' ? '#4f46e5' : '#818cf8',
+            '&:hover': {
+              backgroundColor: mode === 'light' ? 'rgba(79, 70, 229, 0.15)' : 'rgba(99, 102, 241, 0.18)',
+              color: mode === 'light' ? '#4338ca' : '#a5b4fc',
+            },
+          }),
+          ...(ownerState.color === 'error' && {
+            backgroundColor: mode === 'light' ? 'rgba(239, 68, 68, 0.05)' : 'rgba(239, 68, 68, 0.08)',
+            color: mode === 'light' ? '#ef4444' : '#f87171',
+            '&:hover': {
+              backgroundColor: mode === 'light' ? 'rgba(239, 68, 68, 0.15)' : 'rgba(239, 68, 68, 0.18)',
+              color: mode === 'light' ? '#dc2626' : '#fca5a5',
+            },
+          }),
+          ...(ownerState.color === 'success' && {
+            backgroundColor: mode === 'light' ? 'rgba(34, 197, 94, 0.05)' : 'rgba(34, 197, 94, 0.08)',
+            color: mode === 'light' ? '#22c55e' : '#4ade80',
+            '&:hover': {
+              backgroundColor: mode === 'light' ? 'rgba(34, 197, 94, 0.15)' : 'rgba(34, 197, 94, 0.18)',
+              color: mode === 'light' ? '#16a34a' : '#86efac',
+            },
+          }),
+          ...(ownerState.color === 'info' && {
+            backgroundColor: mode === 'light' ? 'rgba(6, 182, 212, 0.05)' : 'rgba(34, 211, 238, 0.08)',
+            color: mode === 'light' ? '#06b6d4' : '#22d3ee',
+            '&:hover': {
+              backgroundColor: mode === 'light' ? 'rgba(6, 182, 212, 0.15)' : 'rgba(34, 211, 238, 0.18)',
+              color: mode === 'light' ? '#0891b2' : '#67e8f9',
+            },
+          }),
+        }),
       },
     },
     MuiCard: {

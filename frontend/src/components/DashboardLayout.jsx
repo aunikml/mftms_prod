@@ -238,9 +238,37 @@ const DashboardLayout = ({ children }) => {
             >
               <MenuIcon />
             </IconButton>
-            <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
-              System Dashboard
-            </Typography>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Box 
+                sx={{ 
+                  display: 'flex', 
+                  alignItems: 'center', 
+                  justifyContent: 'center',
+                  bgcolor: (theme) => theme.palette.mode === 'light' ? 'rgba(79, 70, 229, 0.08)' : 'rgba(99, 102, 241, 0.15)',
+                  color: 'primary.main',
+                  borderRadius: 1.5,
+                  p: 0.5,
+                  mr: 0.5
+                }}
+              >
+                <BusinessIcon sx={{ fontSize: 18 }} />
+              </Box>
+              <Typography 
+                variant="subtitle1" 
+                sx={{ 
+                  fontWeight: 800,
+                  fontSize: '0.95rem',
+                  letterSpacing: '-0.2px',
+                  background: (theme) => theme.palette.mode === 'light'
+                    ? 'linear-gradient(135deg, #0f172a 0%, #4f46e5 100%)'
+                    : 'linear-gradient(135deg, #f8fafc 0%, #818cf8 100%)',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                }}
+              >
+                IED Training Management System
+              </Typography>
+            </Box>
           </Box>
 
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>

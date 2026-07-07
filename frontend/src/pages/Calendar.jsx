@@ -482,7 +482,7 @@ const Calendar = () => {
       {/* Main 3-Column Grid Layout */}
       <Grid container spacing={3}>
         {/* Column 1: Left Sidebar Filters (Mini Calendar, Status Filters, Division Filters) */}
-        <Grid item xs={12} md={3} lg={2.6}>
+        <Grid item xs={12} md={3} lg={2.5}>
           <Card 
             sx={{ 
               p: 2.5, 
@@ -729,8 +729,8 @@ const Calendar = () => {
           </Card>
         </Grid>
 
-        {/* Column 2: Center Calendar Display (950px Width) */}
-        <Grid item xs={12} sx={{ width: { md: 950 }, maxWidth: { md: 950 }, flexShrink: 0 }}>
+        {/* Column 2: Center Calendar Display (Fluid) */}
+        <Grid item xs={12} md={6.5} lg={7.2}>
           {/* Header Search Filter Bar */}
           <Card 
             sx={{ 
@@ -815,7 +815,7 @@ const Calendar = () => {
         </Grid>
 
         {/* Column 3: Right Sidebar Column for Trainer Directory Filters */}
-        <Grid item xs={12} md={2.5} lg={2}>
+        <Grid item xs={12} md={2.5} lg={2.3}>
           <Card 
             sx={{ 
               p: 2.5, 
